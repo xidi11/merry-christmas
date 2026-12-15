@@ -65,7 +65,9 @@ body[data-style="6"] #banner .sub{font-size:clamp(11px,2.6vw,14px);margin-top:4p
 #pinkLayer .pto{font-family:"STKaiti","KaiTi","楷体",serif;font-size:clamp(16px,1.6vw,22px);color:#f2dfe8;letter-spacing:.06em;margin-bottom:22px}
 #pinkLayer .pp{font-family:"STKaiti","KaiTi","楷体",serif;white-space:pre-line;font-size:clamp(14px,1.5vw,21px);line-height:2;color:#f4e6ee;letter-spacing:.04em;text-shadow:0 0 12px rgba(255,120,190,.25)}
 .code{display:none;position:fixed;left:22px;top:54px;z-index:6;font-family:Consolas,"Courier New",monospace;font-size:12px;line-height:2;color:rgba(190,210,235,.42);white-space:pre;pointer-events:none}
-@media(min-width:900px){body[data-style="4"] .code{display:block}}
+@media(min-width:900px){body[data-style="4"] .code{display:block}
+body[data-style="6"] .code{display:block;top:200px}
+@media (max-width:1100px){body[data-style="6"] .code{display:none}}}
 @media(max-width:760px){
 #pinkLayer{left:14px;right:14px;width:auto;top:auto;bottom:74px;transform:none;text-align:center}
 #pinkLayer .pt{font-size:32px;margin-bottom:10px;transform:none}
@@ -1708,11 +1710,14 @@ function drawGiftBox(x, y, w, col, col2, rot0){
   ctx.beginPath(); ctx.ellipse(w * 0.14, -hh / 2 - w * 0.02, w * 0.12, w * 0.07, 0.55, 0, 6.2832); ctx.fill();
   ctx.restore();
 }
-function drawRibbonStrip(cx, cy, unit, bw, t, phase, a, dh, cMain, cDark, cHi){
+function drawRibbonStrip(cx, cy, unit, bw, t, phase, a, dh, cMain, cDark, cHi, frac){
   const F = 3.4, N = 150;
+  if (frac === undefined) frac = 1;
+  if (frac <= 0) return;
+  const NE = Math.max(1, Math.ceil(N * frac));
   let prev = null;
   ctx.save();
-  for (let i = 0; i <= N; i++){
+  for (let i = 0; i <= NE; i++){
     const tt = 0.05 + 0.93 * (i / N);
     const ang = tt * Math.PI * 2 * t + phase + a;
     const y = 1 - 2 * tt;
@@ -1764,6 +1769,34 @@ function drawMagicTree(dt, a){
   const cx = W / 2, cy = (topLimit + bottomLimit) / 2 + 0.145 * unit, F = 3.4;
   const topY = cy - unit * 1.04, baseY = cy + unit * 0.92, th = baseY - topY, bw = unit * 0.82;
   const gp = introOn ? ease(seg(introT, TREE_A, TREE_B)) : 1;
+
+  // gift opens -> light spirals up (code intro: gift.open / light.spiral)
+  if (introOn && introT < 1.6){
+    const oP = ease(seg(introT, 0.15, 1.15));
+    const gIn = backOut(seg(introT, 0, 0.45));
+    ctx.save(); ctx.globalAlpha = Math.max(0, 1 - seg(introT, 0.7, 1.5));
+    drawGiftBox(cx, baseY - unit * 0.11, unit * 0.20 * gIn, '#f2dfe6', '#c58a9e', 0);
+    ctx.restore();
+    if (oP > 0){
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      const n = Math.max(2, Math.ceil(90 * oP));
+      const drawSp = (col, w, al) => {
+        ctx.beginPath();
+        for (let i = 0; i <= n; i++){
+          const t = (i / 90) * oP;
+          const ang = t * Math.PI * 2 * 1.7 + a;
+          const r = unit * 0.13 * t;
+          const x = cx + Math.cos(ang) * r, y = baseY - unit * 0.16 - t * unit * 0.85;
+          if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+        }
+        ctx.globalAlpha = al; ctx.strokeStyle = col; ctx.lineWidth = w; ctx.stroke();
+      };
+      drawSp('rgba(255,220,150,1)', unit * 0.05, 0.10);
+      drawSp('rgba(255,240,205,1)', unit * 0.022, 0.28);
+      drawSp('rgba(255,252,240,1)', unit * 0.008, 0.6);
+      ctx.restore();
+    }
+  }
 
   // ground glow rings
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
@@ -1827,11 +1860,15 @@ function drawMagicTree(dt, a){
   }
   ctx.restore();
 
-  // ribbons
-  ctx.save(); ctx.globalAlpha = Math.min(1, gp * 1.2);
-  drawRibbonStrip(cx, cy, unit, bw, 3.1, 2.5, a, 0.052, '#d42a3a', '#7c1420', '#ff9aa5');
-  drawRibbonStrip(cx, cy, unit, bw, 2.6, 0.4, a, 0.062, '#efbe55', '#9c6f1f', '#fff0b8');
-  ctx.restore();
+  // ribbons (wrap after tree forms)
+  const ribP = introOn ? ease(seg(introT, 1.75, 3.1)) : 1;
+  if (ribP > 0){
+    ctx.save();
+    const ra = Math.min(1, ribP * 3);
+    drawRibbonStrip(cx, cy, unit, bw, 3.1, 2.5, a, 0.052, '#d42a3a', '#7c1420', '#ff9aa5', ribP);
+    drawRibbonStrip(cx, cy, unit, bw, 2.6, 0.4, a, 0.062, '#efbe55', '#9c6f1f', '#fff0b8', ribP);
+    ctx.restore();
+  }
 
   // ornaments
   drawOrnRing(cx, cy, unit, a, time, 0.115, 1.4);
