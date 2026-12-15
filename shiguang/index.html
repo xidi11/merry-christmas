@@ -66,8 +66,9 @@
   <input id="bgm-file" type="file" accept="audio/*" hidden>
   <div id="bgm-name" class="music-name">还没有选择音乐</div>
   <div class="music-row"><button id="bgm-play" type="button" disabled>▶ 播放</button><button id="bgm-pick" type="button">换一首</button></div>
+  <div class="music-row"><button id="bgm-default" type="button">恢复默认曲</button></div>
   <label class="music-vol" for="bgm-volume">音量 <input id="bgm-volume" type="range" min="0" max="100" value="70"></label>
-  <span class="subtle">支持 mp3 / m4a / wav / ogg，约 15MB 左右都没问题；只在本机播放，不上传。</span>
+  <span class="subtle">默认曲：願い〜あの頃のキミへ〜。也可以换成自己的 mp3 / m4a / wav / ogg（15MB 左右也没问题）；只在本机播放，不上传。</span>
  </div>
  <audio id="bgm-audio" loop preload="auto"></audio>
 </div>
@@ -92,13 +93,23 @@
   }
   function play(){ if (!hasTrack) return; var pr = audio.play(); if (pr && pr.catch) pr.catch(function(){}); }
   function pause(){ audio.pause(); }
+  var DEFAULT_SRC = './music/wish.mp3', DEFAULT_NAME = '願い〜あの頃のキミへ〜';
+  function showName(name){
+    nameEl.textContent = '♪ ' + name;
+    toggleBtn.textContent = '♪ ' + name;
+    toggleBtn.title = name;
+  }
   function setTrack(blob, name, autoplay){
     try { if (audio.src && audio.src.indexOf('blob:') === 0) URL.revokeObjectURL(audio.src); } catch(_) {}
     audio.src = URL.createObjectURL(blob);
     hasTrack = true; playBtn.disabled = false;
-    nameEl.textContent = '♪ ' + prettyName(name);
-    toggleBtn.textContent = '♪ ' + prettyName(name).slice(0, 14);
-    toggleBtn.title = prettyName(name);
+    showName(prettyName(name));
+    if (autoplay) play();
+  }
+  function setDefault(autoplay){
+    audio.src = DEFAULT_SRC;
+    hasTrack = true; playBtn.disabled = false;
+    showName(DEFAULT_NAME);
     if (autoplay) play();
   }
   audio.addEventListener('play', function(){ syncBtn(true); });
@@ -136,10 +147,20 @@
       tx.objectStore(STORE).put({ blob: blob, name: name }, 'current');
     }).catch(function(){});
   }
-  openDB().then(function(db){
-    var rq = db.transaction(STORE, 'readonly').objectStore(STORE).get('current');
-    rq.onsuccess = function(){ var v = rq.result; if (v && v.blob) setTrack(v.blob, v.name || '已保存的音乐', false); };
-  }).catch(function(){});
+  function loadSaved(){
+    return openDB().then(function(db){
+      return new Promise(function(res){
+        var rq = db.transaction(STORE, 'readonly').objectStore(STORE).get('current');
+        rq.onsuccess = function(){ res(rq.result); };
+        rq.onerror = function(){ res(null); };
+      });
+    }).catch(function(){ return null; });
+  }
+  loadSaved().then(function(v){ if (v && v.blob) setTrack(v.blob, v.name || '已保存的音乐', false); else setDefault(false); });
+  $('bgm-default').addEventListener('click', function(){
+    openDB().then(function(db){ db.transaction(STORE, 'readwrite').objectStore(STORE).delete('current'); }).catch(function(){});
+    setDefault(true);
+  });
   // 浏览器不允许自动出声：第一次点页面时自动开始播放已保存的音乐
   document.addEventListener('pointerdown', function(){
     if (firstPointerDone) return; firstPointerDone = true;
