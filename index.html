@@ -10,6 +10,7 @@
 html,body{margin:0;height:100%;overflow:hidden;background:#03080f;font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;color:#eaf4ff;user-select:none;-webkit-user-select:none}
 #cv{position:fixed;inset:0;display:block;touch-action:none;opacity:0;transform:scale(1.07);transition:opacity 1.1s ease,transform 1.8s cubic-bezier(.2,.8,.2,1)}
 body.ready #cv{opacity:1;transform:none}
+#gcv{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;display:none}
 #banner{position:fixed;left:0;right:0;top:max(18px,4.5vh);text-align:center;pointer-events:none;z-index:5;padding:0 16px}
 #banner h1{margin:0;font-family:"STKaiti","KaiTi","Kaiti SC","楷体",serif;font-weight:700;font-size:clamp(28px,7vw,62px);line-height:1.16;letter-spacing:.05em}
 #banner h1 span{display:inline-block;opacity:0;background:linear-gradient(180deg,#fffbe6,#ffe08a 48%,#ffb44d 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 14px rgba(255,196,84,.55)) drop-shadow(0 0 30px rgba(255,170,60,.3))}
@@ -97,6 +98,7 @@ body[data-style="7"] .code{display:block;top:92px;font-size:10px;line-height:1.6
 </head>
 <body>
 <canvas id="cv"></canvas>
+<canvas id="gcv"></canvas>
 <div id="banner"><h1 id="bTitle"></h1><div class="sub" id="bSub"></div></div>
 <div id="pinkLayer"><div class="pt" id="pinkTitle">Merry Christmas</div><div class="pto" id="pinkTo"></div><div class="pp" id="pinkPara"></div></div>
 <div class="code" id="codePanel"></div>
@@ -688,6 +690,140 @@ function treePhotoPos(i, n){
 
 /* ---------- style 0: 流光粒子树 ---------- */
 let S1 = null;
+/* ---------- style 0: 550k star particles via WebGL ---------- */
+const P0_N = 550000;
+let GL0 = null, gl0Tried = false, gl0Hidden = true;
+function gl0Init(){
+  if (GL0 || gl0Tried) return GL0;
+  gl0Tried = true;
+  const c = document.getElementById('gcv');
+  if (!c) return null;
+  let gl = null;
+  try { gl = c.getContext('webgl', { alpha: true, premultipliedAlpha: false, antialias: false }); } catch (e) {}
+  if (!gl) return null;
+  const vsrc = 'attribute vec3 aPos; attribute float aSize; attribute vec4 aData; attribute vec3 aCol;' +
+    'uniform float uTime,uAngle,uUnit,uCx,uCy,uW,uH,uDpr,uF,uIntro,uIntroOn,uAlpha;' +
+    'varying vec3 vCol; varying float vA;' +
+    'void main(){' +
+    ' float ph=aData.x; float t0=aData.y;' +
+    ' vec3 p=aPos;' +
+    ' p.x+=sin(uTime*1.5+ph*31.0)*0.013;' +
+    ' p.z+=cos(uTime*1.2+ph*17.0)*0.013;' +
+    ' p.y+=sin(uTime*1.8+ph*23.0)*0.008;' +
+    ' float ca=cos(uAngle), sa=sin(uAngle);' +
+    ' float rx=p.x*ca-p.z*sa; float rz=p.x*sa+p.z*ca;' +
+    ' float persp=uF/(uF-rz);' +
+    ' float sx=uCx+rx*uUnit*persp;' +
+    ' float sy=uCy-p.y*uUnit*persp;' +
+    ' float rf=1.0;' +
+    ' if(uIntroOn>0.5){' +
+    '  float k=clamp((uIntro-(0.45+t0*1.5))/1.2,0.0,1.0); k=k*k*(3.0-2.0*k);' +
+    '  float x0=(aData.z*1.1-0.05)*uW; float y0=(aData.w*0.98+0.01)*uH;' +
+    '  sx=mix(x0,sx,k); sy=mix(y0,sy,k); rf=0.34+0.66*k;' +
+    ' }' +
+    ' float tw=0.55+0.45*sin(uTime*2.6+ph*40.0);' +
+    ' float sz=aSize*uUnit*persp*(3.2+1.4*tw)*(0.45+0.55*rf)*uDpr;' +
+    ' gl_PointSize=clamp(sz,1.0,48.0);' +
+    ' gl_Position=vec4(sx/uW*2.0-1.0,1.0-sy/uH*2.0,0.0,1.0);' +
+    ' vCol=aCol; float br=0.22+2.4*aData.w*aData.w; vA=(0.18+0.45*tw)*(0.45+0.55*persp)*rf*uAlpha*br;' +
+    '}';
+  const fsrc = 'precision mediump float; varying vec3 vCol; varying float vA;' +
+    'void main(){' +
+    ' vec2 q=gl_PointCoord-0.5; float d=length(q)*2.0;' +
+    ' if(d>1.0) discard;' +
+    ' float a=exp(-d*d*4.0)*0.75+exp(-d*d*26.0)*0.55;' +
+    ' gl_FragColor=vec4(vCol, a*vA);' +
+    '}';
+  function mk(t, s){
+    const sh = gl.createShader(t); gl.shaderSource(sh, s); gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)){ console.warn(gl.getShaderInfoLog(sh)); return null; }
+    return sh;
+  }
+  const vsh = mk(gl.VERTEX_SHADER, vsrc), fsh = mk(gl.FRAGMENT_SHADER, fsrc);
+  if (!vsh || !fsh) return null;
+  const prog = gl.createProgram(); gl.attachShader(prog, vsh); gl.attachShader(prog, fsh); gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)){ console.warn(gl.getProgramInfoLog(prog)); return null; }
+  const buf = gl.createBuffer();
+  const S = 11, data = new Float32Array(P0_N * S);
+  const cols = [[125, 252, 180], [89, 216, 255], [255, 209, 102], [255, 107, 107], [179, 136, 255], [255, 255, 255], [255, 150, 90], [255, 214, 235], [255, 130, 196]];
+  const wts = [0.05, 0.17, 0.09, 0.06, 0.07, 0.34, 0.04, 0.11, 0.07];
+  const cum = []; let wsum = 0;
+  for (let i = 0; i < wts.length; i++){ wsum += wts[i]; cum.push(wsum); }
+  const R = 0.62;
+  let o = 0;
+  for (let i = 0; i < P0_N; i++){
+    let x, y, z;
+    if (i % 9 === 0){
+      const arm = i % 5;
+      const t = Math.random();
+      const ang = t * Math.PI * 2 * 2.1 + arm * Math.PI * 2 / 5 + (Math.random() - 0.5) * 0.3;
+      const rr = R * (1 - t) * 1.02 * (0.9 + Math.random() * 0.2);
+      x = Math.cos(ang) * rr; z = Math.sin(ang) * rr; y = -1 + 2 * t;
+    } else {
+      const t = Math.pow(Math.random(), 1.15);
+      const rr = Math.sqrt(Math.random()) * R * (1 - t) * 0.95;
+      const ang = Math.random() * 6.2832;
+      x = Math.cos(ang) * rr; z = Math.sin(ang) * rr; y = -1 + 2 * t;
+    }
+    const rc = Math.random() * wsum;
+    let ci = 0; while (ci < cum.length - 1 && rc > cum[ci]) ci++;
+    const col = cols[ci];
+    data[o++] = x; data[o++] = y; data[o++] = z;
+    data[o++] = 0.0035 + Math.random() * 0.0075;
+    data[o++] = Math.random();
+    data[o++] = Math.random();
+    data[o++] = Math.random();
+    data[o++] = Math.random();
+    data[o++] = col[0] / 255; data[o++] = col[1] / 255; data[o++] = col[2] / 255;
+  }
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+  const loc = {
+    pos: gl.getAttribLocation(prog, 'aPos'), size: gl.getAttribLocation(prog, 'aSize'),
+    data: gl.getAttribLocation(prog, 'aData'), col: gl.getAttribLocation(prog, 'aCol')
+  };
+  const U = {};
+  ['uTime', 'uAngle', 'uUnit', 'uCx', 'uCy', 'uW', 'uH', 'uDpr', 'uF', 'uIntro', 'uIntroOn', 'uAlpha'].forEach(n => { U[n] = gl.getUniformLocation(prog, n); });
+  GL0 = { c, gl, prog, buf, loc, U, S };
+  return GL0;
+}
+function gl0Draw(angle, t){
+  const G = GL0;
+  if (!G) return;
+  const c = G.c, gl = G.gl;
+  const w = Math.round(W * DPR), h = Math.round(H * DPR);
+  if (c.width !== w || c.height !== h){ c.width = w; c.height = h; c.style.width = W + 'px'; c.style.height = H + 'px'; }
+  if (gl0Hidden){ c.style.display = 'block'; gl0Hidden = false; }
+  gl.viewport(0, 0, w, h);
+  gl.clearColor(0, 0, 0, 0);
+  gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.disable(gl.DEPTH_TEST);
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+  gl.useProgram(G.prog);
+  gl.bindBuffer(gl.ARRAY_BUFFER, G.buf);
+  const st = G.S * 4;
+  gl.enableVertexAttribArray(G.loc.pos); gl.vertexAttribPointer(G.loc.pos, 3, gl.FLOAT, false, st, 0);
+  gl.enableVertexAttribArray(G.loc.size); gl.vertexAttribPointer(G.loc.size, 1, gl.FLOAT, false, st, 12);
+  gl.enableVertexAttribArray(G.loc.data); gl.vertexAttribPointer(G.loc.data, 4, gl.FLOAT, false, st, 16);
+  gl.enableVertexAttribArray(G.loc.col); gl.vertexAttribPointer(G.loc.col, 3, gl.FLOAT, false, st, 32);
+  const unit = Math.min(W * 0.95, H * 0.6) / 2.05;
+  const U = G.U;
+  gl.uniform1f(U.uTime, t);
+  gl.uniform1f(U.uAngle, angle);
+  gl.uniform1f(U.uUnit, unit);
+  gl.uniform1f(U.uCx, W / 2);
+  gl.uniform1f(U.uCy, H * 0.635);
+  gl.uniform1f(U.uW, W);
+  gl.uniform1f(U.uH, H);
+  gl.uniform1f(U.uDpr, DPR);
+  gl.uniform1f(U.uF, 3.4);
+  gl.uniform1f(U.uIntro, introT);
+  gl.uniform1f(U.uIntroOn, introOn ? 1 : 0);
+  gl.uniform1f(U.uAlpha, 0.24);
+  gl.drawArrays(gl.POINTS, 0, P0_N);
+}
+
 function buildS1(){
   const pts = []; const R = 0.62;
   const arms = 5, per = 120;
@@ -726,6 +862,21 @@ function drawParticleTree(dt, a){
   ctx.save(); ctx.translate(cx, cy + unit * 0.98); ctx.scale(1, 0.3); ctx.beginPath(); ctx.arc(0, 0, unit * 1.35, 0, 6.2832); ctx.fill(); ctx.restore();
   ctx.restore();
 
+  // gifts under the tree with glow
+  const gIn = ease(seg(introT, 3.0, 3.9));
+  if (gIn > 0.01){
+    ctx.save(); ctx.globalAlpha = gIn;
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    const gg = ctx.createRadialGradient(cx, cy + unit * 0.98, 0, cx, cy + unit * 0.98, unit * 0.95);
+    gg.addColorStop(0, 'rgba(255,225,180,0.30)'); gg.addColorStop(0.5, 'rgba(140,200,255,0.12)'); gg.addColorStop(1, 'rgba(120,180,255,0)');
+    ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(cx, cy + unit * 0.98, unit * 0.95, 0, 6.2832); ctx.fill();
+    ctx.restore();
+    const gifts = [[-0.56, -0.10, 0.15, '#ff8f9e', '#c73a55'], [-0.30, -0.03, 0.175, '#ffd36b', '#d99a2b'], [0.02, -0.02, 0.20, '#7fd6a4', '#2e9a6a'], [0.34, -0.06, 0.17, '#ff9fc4', '#c95a8a'], [0.60, -0.12, 0.14, '#9db8de', '#5a78b8']];
+    for (const gf of gifts) drawGiftBox(cx + gf[0] * unit, cy + unit * 0.95 + gf[1] * unit, gf[2] * unit, gf[3], gf[4], 0);
+    ctx.restore();
+  }
+
+  if (!GL0){
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   for (const p of S1.pts){
@@ -749,6 +900,7 @@ function drawParticleTree(dt, a){
     ctx.drawImage(SP[p.c], sx - w / 2, sy - w / 2, w, w);
   }
   ctx.restore();
+  }
 
   drawOrnRing(cx, cy, unit, a, time);
   drawTopper(cx, cy - 1.07 * unit, unit, starK(3.0, 3.7), time, 'star');
@@ -1849,7 +2001,7 @@ function frame(now){
   ctx.rotate(tilt.x * 0.012);
   ctx.scale(br, br);
   ctx.translate(-W / 2 + tilt.x * 9, -H * 0.55 + tilt.y * 7);
-  if (activeStyle === 0) drawParticleTree(dt, angle);
+  if (activeStyle === 0){ gl0Init(); drawParticleTree(dt, angle); }
   else if (activeStyle === 1) drawAuroraTree(dt, angle);
   else if (activeStyle === 2) drawPhotoTree(dt, angle);
   else if (activeStyle === 3) drawNeonTree(dt, angle);
@@ -1865,6 +2017,8 @@ function frame(now){
   drawOrbs(dt);
   drawMeteors(dt);
   drawSnow(dt);
+  if (activeStyle === 0 && GL0) gl0Draw(angle, time);
+  else if (!gl0Hidden){ const gc0 = document.getElementById('gcv'); if (gc0) gc0.style.display = 'none'; gl0Hidden = true; }
   requestAnimationFrame(frame);
 }
 
