@@ -393,6 +393,7 @@ function buildS1(){
     const ang = Math.random() * 6.2832;
     pts.push({ x: Math.cos(ang) * rr2, y: -1 + 2 * t, z: Math.sin(ang) * rr2, c: Math.random() < 0.12 ? 0 : (Math.random() < 0.28 ? 5 : 1), s: 0.009 + Math.random() * 0.008, ph: Math.random() * 6.28 });
   }
+  for (const p of pts){ p.st = Math.random(); p.sx = Math.random(); p.sy = Math.random(); }
   S1 = { pts };
 }
 function drawParticleTree(dt, a){
@@ -414,14 +415,20 @@ function drawParticleTree(dt, a){
 
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
-  const th0 = -1.2 + gp * 2.3;
   for (const p of S1.pts){
-    let rf = 1;
-    if (introOn){ rf = (th0 - p.y) / 0.18; if (rf <= 0) continue; if (rf > 1) rf = 1; }
     const rz = rot(p.x, p.z, a);
     const persp = F / (F - rz[1]);
-    const sx = cx + rz[0] * unit * persp;
-    const sy = cy - p.y * unit * persp;
+    let sx = cx + rz[0] * unit * persp;
+    let sy = cy - p.y * unit * persp;
+    let rf = 1;
+    if (introOn){
+      const k = ease(seg(introT, 0.45 + p.st * 1.5, 1.65 + p.st * 1.5));
+      if (k < 1){
+        const x0 = (p.sx * 1.1 - 0.05) * W, y0 = (p.sy * 0.98 + 0.01) * H;
+        sx = x0 + (sx - x0) * k; sy = y0 + (sy - y0) * k;
+        rf = 0.34 + 0.66 * k;
+      }
+    }
     if (sx < -40 || sx > W + 40 || sy < -40 || sy > H + 40) continue;
     const tw = 0.6 + 0.4 * Math.sin(time * 2.6 + p.ph);
     const w = p.s * unit * persp * (3.6 + 1.6 * tw) * (0.45 + 0.55 * rf);
@@ -473,6 +480,7 @@ function buildS2(){
     const ang = Math.random() * 6.2832;
     pts.push({ x: Math.cos(ang) * rr2, y: -1 + 2 * t, z: Math.sin(ang) * rr2, c: Math.random() < 0.4 ? 5 : 1, s: 0.008 + Math.random() * 0.007, ph: Math.random() * 6.28 });
   }
+  for (const p of pts){ p.st = Math.random(); p.sx = Math.random(); p.sy = Math.random(); }
   S2 = { stars, pts };
 }
 function drawAurora(t, k){
@@ -534,14 +542,20 @@ function drawAuroraTree(dt, a){
   ctx.restore();
 
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
-  const th0 = -1.2 + gp * 2.3;
   for (const p of S2.pts){
-    let rf = 1;
-    if (introOn){ rf = (th0 - p.y) / 0.18; if (rf <= 0) continue; if (rf > 1) rf = 1; }
     const rz = rot(p.x, p.z, a);
     const persp = F / (F - rz[1]);
-    const sx = cx + rz[0] * unit * persp;
-    const sy = cy - p.y * unit * persp;
+    let sx = cx + rz[0] * unit * persp;
+    let sy = cy - p.y * unit * persp;
+    let rf = 1;
+    if (introOn){
+      const k = ease(seg(introT, 0.45 + p.st * 1.5, 1.65 + p.st * 1.5));
+      if (k < 1){
+        const x0 = (p.sx * 1.1 - 0.05) * W, y0 = (p.sy * 0.98 + 0.01) * H;
+        sx = x0 + (sx - x0) * k; sy = y0 + (sy - y0) * k;
+        rf = 0.34 + 0.66 * k;
+      }
+    }
     if (sx < -40 || sx > W + 40 || sy < -40 || sy > H + 40) continue;
     const tw = 0.55 + 0.45 * Math.sin(time * 3.0 + p.ph);
     const w = p.s * unit * persp * (3.4 + 1.6 * tw) * (0.45 + 0.55 * rf);
@@ -591,6 +605,7 @@ function buildS3(){
   }
   const bokeh = [];
   for (let i = 0; i < 26; i++) bokeh.push({ x: Math.random(), y: Math.random(), r: 12 + Math.random() * 55, ph: Math.random() * 6.28, c: Math.random() < 0.5 ? '255,180,120' : '255,140,200' });
+  for (const p of lights){ p.st = Math.random(); p.sx = Math.random(); p.sy = Math.random(); }
   S3 = { lights, bokeh };
 }
 function drawPhotoTree(dt, a){
@@ -620,12 +635,19 @@ function drawPhotoTree(dt, a){
   ctx.beginPath(); ctx.moveTo(cx, cy - unit * 1.05); ctx.lineTo(cx + unit * 0.66, cy + unit); ctx.lineTo(cx - unit * 0.66, cy + unit); ctx.closePath(); ctx.fill();
   const th0 = -1.2 + gp * 2.3;
   for (const p of S3.lights){
-    let rf = 1;
-    if (introOn){ rf = (th0 - p.y) / 0.18; if (rf <= 0) continue; if (rf > 1) rf = 1; }
     const rz = rot(p.x, p.z, a);
     const persp = F / (F - rz[1]);
-    const sx = cx + rz[0] * unit * persp;
-    const sy = cy - p.y * unit * persp;
+    let sx = cx + rz[0] * unit * persp;
+    let sy = cy - p.y * unit * persp;
+    let rf = 1;
+    if (introOn){
+      const k = ease(seg(introT, 0.45 + p.st * 1.5, 1.65 + p.st * 1.5));
+      if (k < 1){
+        const x0 = (p.sx * 1.1 - 0.05) * W, y0 = (p.sy * 0.98 + 0.01) * H;
+        sx = x0 + (sx - x0) * k; sy = y0 + (sy - y0) * k;
+        rf = 0.34 + 0.66 * k;
+      }
+    }
     const tw = 0.5 + 0.5 * Math.sin(time * 3 + p.ph);
     const w = 0.045 * unit * persp * (0.8 + 0.5 * tw) * rf;
     ctx.globalAlpha = (0.5 + 0.5 * tw) * rf;
@@ -835,6 +857,7 @@ function buildS4(){
     const k = Math.sqrt(Math.random()) * 0.92;
     heart.push({ x: hx * k * 0.0082, y: hy * k * 0.0082, c: Math.random() < 0.68 ? 7 : 9, s: 0.0045 + Math.random() * 0.0045, ph: Math.random() * 6.28 });
   }
+  for (const p of pts){ p.st = Math.random(); p.sx = Math.random(); p.sy = Math.random(); }
   S4 = { pts, stars, heart };
 }
 function drawPinkTree(dt, a){
@@ -866,13 +889,19 @@ function drawPinkTree(dt, a){
 
   // particles
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
-  const th0 = -1.2 + gp * 2.3;
   for (const p of S4.pts){
-    let rf = 1;
-    if (introOn){ rf = (th0 - p.y) / 0.18; if (rf <= 0) continue; if (rf > 1) rf = 1; }
     const rz = rot(p.x, p.z, a);
     const persp = F / (F - rz[1]);
-    const sx = cx + rz[0] * unit * persp, sy = cy - p.y * unit * persp;
+    let sx = cx + rz[0] * unit * persp, sy = cy - p.y * unit * persp;
+    let rf = 1;
+    if (introOn){
+      const k = ease(seg(introT, 0.45 + p.st * 1.5, 1.65 + p.st * 1.5));
+      if (k < 1){
+        const x0 = (p.sx * 1.1 - 0.05) * W, y0 = (p.sy * 0.98 + 0.01) * H;
+        sx = x0 + (sx - x0) * k; sy = y0 + (sy - y0) * k;
+        rf = 0.34 + 0.66 * k;
+      }
+    }
     if (sx < -30 || sx > W + 30 || sy < -30 || sy > H + 30) continue;
     const tw = 0.55 + 0.45 * Math.sin(time * 2.2 + p.ph);
     const w = p.s * unit * persp * (3.4 + 1.7 * tw) * (0.45 + 0.55 * rf);
