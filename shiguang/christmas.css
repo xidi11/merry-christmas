@@ -210,4 +210,4 @@ html:fullscreen #photo-dialog :is(.photo-caption,.photo-nav,#close-photo){displa
 #photo-nav-buttons{position:absolute;right:40px;bottom:72px;z-index:6;display:flex;gap:8px}
 #photo-nav-buttons button{min-height:38px;padding:8px 15px;border-radius:20px;background:#17251ee8;font-size:12px}
 #photo-nav-buttons button:hover{border-color:#c5a66e;color:#f2d598}
-@media (max-width:820px){#music-panel{right:16px;top:200px}#photo-nav-buttons{right:16px;bottom:150px}#bgm-box{width:240px}}
+@media (max-width:820px){#music-panel{left:16px;right:auto;top:auto;bottom:150px;align-items:flex-start;flex-direction:column-reverse}#bgm-toggle{max-width:150px;padding:9px 14px;font-size:12px}#photo-nav-buttons{right:16px;bottom:150px}#bgm-box{width:min(280px,calc(100vw - 32px))}}
