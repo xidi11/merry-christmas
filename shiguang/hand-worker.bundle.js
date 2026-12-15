@@ -11,6 +11,20 @@
   }
   self.addEventListener('unhandledrejection', function(e){ try{ console.log('UREJ', String(e.reason && (e.reason.stack || e.reason.message) || e.reason)); }catch(_){} });
   self.addEventListener('error', function(e){ try{ console.log('WERR', String(e.message), e.filename, e.lineno); }catch(_){} });
+  try{
+    ['compileStreaming','instantiateStreaming'].forEach(function(k){
+      var f = WebAssembly[k];
+      if (!f) return;
+      WebAssembly[k] = function(src){
+        try{ console.log('W' + k); }catch(_){}
+        try{
+          var pr = f.call(WebAssembly, src);
+          if (pr && pr.then) pr = pr.then(function(x){ try{ console.log(k + '_OK'); }catch(_){} return x; }, function(e){ try{ console.log(k + '_ERR', String(e && e.stack || e)); }catch(_){} throw e; });
+          return pr;
+        }catch(e){ try{ console.log(k + '_THROW', String(e)); }catch(_){} throw e; }
+      };
+    });
+  }catch(_){}
   var F = self.fetch;
   if (F) self.fetch = function(u, o){
     var x = fx(u);
