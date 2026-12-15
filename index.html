@@ -17,6 +17,17 @@ body.showtitle #banner h1 span{animation:up .65s cubic-bezier(.2,.8,.2,1) both}
 #banner .sub{margin-top:8px;font-size:clamp(13px,3.2vw,17px);color:rgba(226,240,255,.78);letter-spacing:.12em;font-family:"STKaiti","KaiTi","楷体",serif;text-shadow:0 0 12px rgba(120,190,255,.35);opacity:0;transition:opacity 1s .3s}
 body.showtitle #banner .sub{opacity:1}
 @keyframes up{from{opacity:0;transform:translateY(14px) scale(.9)}to{opacity:1;transform:none}}
+#cd{position:fixed;left:0;right:0;bottom:calc(96px + env(safe-area-inset-bottom));display:none;justify-content:center;z-index:7;opacity:0;transition:opacity 1.2s;pointer-events:none}
+body.showui #cd.on{opacity:1}
+#cd .cdbox{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;gap:4px;padding:11px 22px 9px;border-radius:16px;background:rgba(4,10,20,.62);border:1px solid rgba(150,205,255,.18);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 6px 30px rgba(0,0,0,.35)}
+#cd .cdrow{display:flex;align-items:baseline;gap:9px;font-variant-numeric:tabular-nums}
+#cd .cdcell{display:flex;align-items:baseline;gap:3px}
+#cd .cdnum{font-size:30px;font-weight:800;letter-spacing:.02em;color:#eaf6ff;text-shadow:0 0 14px rgba(140,205,255,.65);font-family:"DIN Alternate","Bahnschrift",Consolas,monospace;line-height:1.1}
+#cd .cdlab{font-size:12px;color:rgba(190,220,250,.72);letter-spacing:.08em}
+#cd .cdcap{font-size:11px;color:rgba(180,210,240,.55);letter-spacing:.1em}
+#cd .pt{position:absolute;border-radius:50%;background:#cfeaff;opacity:.15;animation:cdTw 2.4s ease-in-out infinite}
+@keyframes cdTw{0%,100%{opacity:.06;transform:scale(.6)}50%{opacity:.95;transform:scale(1.4)}}
+@media (max-width:520px){#cd .cdnum{font-size:24px}#cd .cdrow{gap:7px}}
 #hint{position:fixed;left:0;right:0;bottom:78px;text-align:center;font-size:12px;letter-spacing:.14em;color:rgba(200,225,255,.42);pointer-events:none;z-index:6;transition:opacity 1s}
 #bar{position:fixed;left:0;right:0;bottom:calc(16px + env(safe-area-inset-bottom));display:none;justify-content:center;gap:8px;z-index:12;padding:0 12px;opacity:0;transition:opacity .9s}
 body.showui #bar{opacity:1}
@@ -89,6 +100,7 @@ body[data-style="7"] .code{display:block;top:92px;font-size:10px;line-height:1.6
 <div id="banner"><h1 id="bTitle"></h1><div class="sub" id="bSub"></div></div>
 <div id="pinkLayer"><div class="pt" id="pinkTitle">Merry Christmas</div><div class="pto" id="pinkTo"></div><div class="pp" id="pinkPara"></div></div>
 <div class="code" id="codePanel"></div>
+<div id="cd"><div class="cdbox" id="cdBox"><div class="cdrow"><div class="cdcell"><span class="cdnum" id="cdD">0</span><span class="cdlab">天</span></div><div class="cdcell"><span class="cdnum" id="cdH">00</span><span class="cdlab">时</span></div><div class="cdcell"><span class="cdnum" id="cdM">00</span><span class="cdlab">分</span></div><div class="cdcell"><span class="cdnum" id="cdS">00</span><span class="cdlab">秒</span></div></div><div class="cdcap" id="cdCap"></div></div></div>
 <div id="hint">拖动旋转 · 点照片放大</div>
 <div id="bar">
   <button id="btnEdit">✎ 改一改</button>
@@ -142,6 +154,8 @@ body[data-style="7"] .code{display:block;top:92px;font-size:10px;line-height:1.6
     <div class="styles" id="orns"></div>
     <label class="fl">小诗 / 正文（选「粉色同款」时显示，一行一句）</label>
     <textarea id="inPara" class="inp" rows="4" maxlength="120" placeholder="可留空"></textarea>
+    <label class="fl">计时起点（选填，留空不显示）</label>
+    <input type="date" id="inCd" class="inp">
     <label class="fl">照片（最多 4 张）</label>
     <div class="phrow" id="phrow"></div>
     <label class="fl">音乐</label>
@@ -182,7 +196,7 @@ window.addEventListener('pointermove', e => {
 window.addEventListener('pointerleave', () => { tilt.tx = 0; tilt.ty = 0; });
 
 const DEFAULT_ORNS = ['ball', 'star', 'snow', 'cane', 'bell', 'bow', 'gift', 'heart', 'sock', 'candy'];
-const state = { text: '圣诞快乐', sub: '—— 送给最可爱的你', style: 7, photos: [], para: '', audio: '', aname: '', music: 'wish', orns: DEFAULT_ORNS.slice(), topper: '', topperImg: '', topperName: '', diy: { th: 0, w: 1 } };
+const state = { text: '圣诞快乐', sub: '—— 送给最可爱的你', style: 7, photos: [], para: '', cd: '', audio: '', aname: '', music: 'wish', orns: DEFAULT_ORNS.slice(), topper: '', topperImg: '', topperName: '', diy: { th: 0, w: 1 } };
 const DEFAULT_POEM = '把冬夜的星光，\n折成一棵粉色的树。\n愿你的心愿慢慢实现，\n愿你的日子温暖明亮。\n圣诞快乐，往后也快乐。';
 let imgs = [];
 
@@ -1453,6 +1467,50 @@ function drawSantaFlying(dt){
   ctx.restore();
 }
 
+
+/* ---------- live countdown from a chosen date ---------- */
+let cdLast = '', cdBuilt = false;
+function buildCdParticles(){
+  if (cdBuilt) return; cdBuilt = true;
+  const box = $('#cdBox'); if (!box) return;
+  for (let i = 0; i < 18; i++){
+    const p = document.createElement('span'); p.className = 'pt';
+    const sz = (1.5 + Math.random() * 2.4).toFixed(1) + 'px';
+    p.style.width = sz; p.style.height = sz;
+    p.style.left = (4 + Math.random() * 92) + '%';
+    p.style.top = (8 + Math.random() * 84) + '%';
+    p.style.animationDelay = (Math.random() * 2.4).toFixed(2) + 's';
+    p.style.animationDuration = (1.6 + Math.random() * 2.2).toFixed(2) + 's';
+    box.appendChild(p);
+  }
+}
+function updateCd(){
+  const el = $('#cd'); if (!el) return;
+  if (!state.cd || !/^\d{4}-\d{2}-\d{2}$/.test(state.cd)){
+    el.style.display = 'none'; el.classList.remove('on'); return;
+  }
+  const t0 = new Date(state.cd + 'T00:00:00').getTime();
+  if (isNaN(t0)){ el.style.display = 'none'; el.classList.remove('on'); return; }
+  let diff = Math.max(0, Date.now() - t0);
+  const d = Math.floor(diff / 86400000); diff -= d * 86400000;
+  const h = Math.floor(diff / 3600000); diff -= h * 3600000;
+  const m = Math.floor(diff / 60000); diff -= m * 60000;
+  const s = Math.floor(diff / 1000);
+  const key = d + '|' + h + '|' + m + '|' + s;
+  if (key === cdLast && el.style.display === 'flex') return;
+  cdLast = key;
+  const pad2 = n => (n < 10 ? '0' + n : '' + n);
+  $('#cdD').textContent = d;
+  $('#cdH').textContent = pad2(h);
+  $('#cdM').textContent = pad2(m);
+  $('#cdS').textContent = pad2(s);
+  $('#cdCap').textContent = '从 ' + state.cd.replace(/-/g, '.') + ' 到现在';
+  el.style.display = 'flex';
+  buildCdParticles();
+  el.classList.add('on');
+}
+setInterval(updateCd, 250);
+
 /* ---------- main loop ---------- */
 function frame(now){
   const dt = Math.min(0.05, (now - lastT) / 1000 || 0);
@@ -1554,6 +1612,7 @@ function toast(msg){
 }
 function writeHash(){
   const data = { v: 1, t: state.text, s: state.sub, st: state.style, p: state.photos, q: state.para };
+  if (state.cd) data.c = state.cd;
   if (state.audio){ data.a = state.audio; data.an = state.aname || ''; }
   if (state.music && state.music !== 'wish') data.m = state.music;
   data.o = state.orns;
@@ -1571,6 +1630,7 @@ function readHash(){
     state.sub = String(d.s || '').slice(0, 26);
     state.style = Math.max(0, Math.min(7, d.st | 0));
     state.para = String(d.q || '').slice(0, 120);
+    state.cd = (typeof d.c === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d.c)) ? d.c : '';
     state.photos = Array.isArray(d.p) ? d.p.filter(x => typeof x === 'string' && x.startsWith('data:image')).slice(0, 4) : [];
     state.audio = (typeof d.a === 'string' && d.a.startsWith('data:audio')) ? d.a : '';
     state.aname = String(d.an || '').slice(0, 40);
@@ -1664,6 +1724,8 @@ function start(){
   state.text = ($('#inText').value.trim() || '圣诞快乐').slice(0, 30);
   state.sub = $('#inSub').value.trim().slice(0, 26);
   state.para = $('#inPara').value.trim().slice(0, 120);
+  state.cd = ($('#inCd') && $('#inCd').value) || '';
+  updateCd();
   const sel = document.querySelector('.st.sel');
   state.style = sel ? (+sel.dataset.i) : 0;
   updateBanner();
@@ -1687,6 +1749,7 @@ $('#btnEdit').addEventListener('click', () => {
   $('#inText').value = state.text;
   $('#inSub').value = state.sub;
   $('#inPara').value = state.para;
+  $('#inCd').value = state.cd || '';
   document.querySelectorAll('#styles .st').forEach(x => x.classList.toggle('sel', +x.dataset.i === state.style));
   const db = $('#diyBox'); if (db) db.style.display = (state.style === 5) ? '' : 'none';
   renderThumbs(); renderMusic(); renderOrnChips(); renderDiyChips(); renderTop();
@@ -2396,6 +2459,7 @@ if (readHash()){
   loadImages(() => { buildStyle(state.style); });
   buildStyle(state.style);
   resetIntro();
+  updateCd();
   loopStarted = true;
   requestAnimationFrame(frame);
   musicOn = true;
