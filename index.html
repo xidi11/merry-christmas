@@ -463,7 +463,7 @@ function drawDiyTree(dt, a){
     ctx.drawImage(spriteOf(p.c), sx - w / 2, sy - w / 2, w, w);
   }
   ctx.restore();
-  drawOrnRing(cx, cy, unit, a, time);
+  drawOrnRing(cx, cy, unit, a, time, 0.19, 1.2);
   drawTopper(cx, cy - 1.07 * unit, unit, starK(3.0, 3.7), time, 'star');
 }
 
@@ -2023,6 +2023,64 @@ function drawFrostTree(dt, a){
     ctx.globalAlpha = 1;
   }
   ctx.restore();
+
+  // ornaments hanging on the cone + photos + twinkles
+  const baseY0 = topY + HEIGHT * k;
+  const cy0 = (topY + baseY0) / 2, u0 = (baseY0 - topY) / 2;
+  drawOrnRing(cx, cy0, u0 * 0.99, a, time, 0.125, 1.15);
+
+  // twinkling little stars inside the tree
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 30; i++){
+    const t = 0.08 + 0.82 * ((i * 0.6180339 + 0.21) % 1);
+    const ang = i * 2.39996 + 0.4 + time * 0.12;
+    const r = 0.6 * t;
+    const rz = rot(Math.cos(ang) * r, Math.sin(ang) * r, a);
+    const persp = 3.4 / (3.4 - rz[1]);
+    const tx = cx + rz[0] * u0 * persp, ty = cy0 - (-1 + 2 * t) * u0 * persp;
+    const tw = Math.max(0, Math.sin(time * 1.8 + i * 2.1));
+    const sz = u0 * (0.012 + 0.03 * tw * tw);
+    if (sz < u0 * 0.004) continue;
+    ctx.globalAlpha = 0.35 + 0.55 * tw;
+    ctx.fillStyle = i % 3 === 0 ? '#ffe9b0' : '#dff4ff';
+    ctx.beginPath();
+    ctx.moveTo(tx, ty - sz); ctx.lineTo(tx + sz * 0.28, ty - sz * 0.28); ctx.lineTo(tx + sz, ty);
+    ctx.lineTo(tx + sz * 0.28, ty + sz * 0.28); ctx.lineTo(tx, ty + sz); ctx.lineTo(tx - sz * 0.28, ty + sz * 0.28);
+    ctx.lineTo(tx - sz, ty); ctx.lineTo(tx - sz * 0.28, ty - sz * 0.28); ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+
+  // photos in frosted glass circles
+  const arrP = imgs.filter(Boolean);
+  const goP = introOn ? ease(seg(introT, 3.6, 4.7)) : 1;
+  if (arrP.length && goP > 0){
+    const list = [];
+    for (let i = 0; i < arrP.length; i++){
+      const t = 0.18 + 0.66 * ((i + 0.5) / arrP.length);
+      const ang = i * 2.39996 + 0.9;
+      const r = 0.63 * (1 - t) * 1.02 + 0.09;
+      const rz = rot(Math.cos(ang) * r, Math.sin(ang) * r, a);
+      const persp = 3.4 / (3.4 - rz[1]);
+      list.push({ img: arrP[i], x: cx + rz[0] * u0 * persp, y: cy0 - (-1 + 2 * t) * u0 * persp, z: rz[1], r: u0 * 0.16 * persp * (0.5 + 0.5 * goP) });
+    }
+    list.sort((p, q) => p.z - q.z);
+    for (const p of list){
+      const R = p.r;
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, goP);
+      ctx.beginPath(); ctx.arc(p.x, p.y, R, 0, 6.2832);
+      ctx.fillStyle = '#0a1626'; ctx.fill();
+      ctx.save(); ctx.clip();
+      const im = p.img; const iw = im.naturalWidth || 1, ih = im.naturalHeight || 1;
+      const sc = Math.max(2 * R / iw, 2 * R / ih);
+      ctx.drawImage(im, p.x - iw * sc / 2, p.y - ih * sc / 2, iw * sc, ih * sc);
+      ctx.restore();
+      ctx.strokeStyle = 'rgba(199,232,255,.95)'; ctx.lineWidth = Math.max(1.5, R * 0.09);
+      ctx.shadowColor = 'rgba(160,220,255,.9)'; ctx.shadowBlur = R * 0.35;
+      ctx.beginPath(); ctx.arc(p.x, p.y, R, 0, 6.2832); ctx.stroke();
+      ctx.restore();
+    }
+  }
 
   // star at top (star_point + starlight)
   const starK = backOut(introOn ? seg(introT, 0.1, 0.7) : 1);
