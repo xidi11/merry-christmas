@@ -514,7 +514,8 @@ let activeStyle = 0;
 let photoRects = [];
 
 /* ---------- intro timeline ---------- */
-let introT = 0, introOn = true;
+let introT = 0, giftT = 0, introOn = true;
+const GIFT_DELAY = 1.25;
 const TREE_A = 0.9, TREE_B = 3.5, PH_A = 3.5, PH_D = 0.22, TITLE_AT = 3.9, INTRO_END = 5.2;
 function seg(t, a, b){ return t <= a ? 0 : t >= b ? 1 : (t - a) / (b - a); }
 function ease(x){ x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); }
@@ -527,7 +528,7 @@ function photoP(i){
 }
 let phIdx = 0;
 function resetIntro(){
-  introT = 0; introOn = true;
+  introT = 0; giftT = 0; introOn = true;
   document.body.classList.add('ready');
   document.body.classList.remove('showtitle', 'showui');
 }
@@ -1511,14 +1512,134 @@ function updateCd(){
 }
 setInterval(updateCd, 250);
 
+
+/* ---------- intro: pink gift box opens before the tree ---------- */
+function drawGiftIntro(gt){
+  if (gt > 1.8) return;
+  const R = Math.min(W, H) * 0.085;
+  const pop = backOut(seg(gt, 0, 0.42));
+  if (pop <= 0.001) return;
+  const open = ease(seg(gt, 0.55, 1.05));
+  const fade = 1 - seg(gt, 1.15, 1.75);
+  if (fade <= 0) return;
+  const cx = W / 2, cy = H * 0.5 + Math.sin(gt * 5) * R * 0.03 - open * R * 0.05;
+  ctx.save();
+  ctx.globalAlpha = fade;
+  ctx.translate(cx, cy);
+  const sc = (0.86 + 0.14 * pop) * (1 + 0.05 * open);
+  ctx.scale(sc, sc);
+
+  // pink glow behind
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  const gr = R * (1.9 + open * 1.0);
+  const gg = ctx.createRadialGradient(0, 0, 0, 0, 0, gr);
+  gg.addColorStop(0, 'rgba(255,150,205,' + (0.3 + 0.2 * open).toFixed(3) + ')');
+  gg.addColorStop(0.45, 'rgba(255,110,180,' + (0.1 + 0.12 * open).toFixed(3) + ')');
+  gg.addColorStop(1, 'rgba(255,120,190,0)');
+  ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(0, 0, gr, 0, 6.2832); ctx.fill();
+  ctx.restore();
+
+  const rrPath = (x, y, w, hh, r) => {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + hh, r);
+    ctx.arcTo(x + w, y + hh, x, y + hh, r);
+    ctx.arcTo(x, y + hh, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  };
+
+  const bw = R * 1.34, bh = R * 1.02, by = -bh * 0.42;
+  // box body
+  const bg = ctx.createLinearGradient(-bw / 2, by, bw / 2, by + bh);
+  bg.addColorStop(0, '#ecdbe8'); bg.addColorStop(0.5, '#dcc6da'); bg.addColorStop(1, '#b79fb4');
+  ctx.fillStyle = bg;
+  rrPath(-bw / 2, by, bw, bh, R * 0.07); ctx.fill();
+  // side shading
+  const sg = ctx.createLinearGradient(bw * 0.08, 0, bw / 2, 0);
+  sg.addColorStop(0, 'rgba(160,120,150,0)'); sg.addColorStop(1, 'rgba(120,80,115,.34)');
+  ctx.fillStyle = sg;
+  rrPath(bw * 0.08, by, bw * 0.42, bh, R * 0.06); ctx.fill();
+  // pink vertical ribbon
+  const rw = bw * 0.15;
+  ctx.fillStyle = 'rgba(238,128,178,.95)';
+  ctx.fillRect(-rw / 2, by, rw, bh);
+  ctx.fillStyle = 'rgba(255,190,220,.5)';
+  ctx.fillRect(-rw / 2 + rw * 0.18, by, rw * 0.22, bh);
+  // box rim shade
+  ctx.fillStyle = 'rgba(20,10,20,.22)';
+  ctx.fillRect(-bw / 2, by + bh - R * 0.05, bw, R * 0.05);
+
+  // lid (lifts and tilts on open)
+  const lw = bw * 1.10, lh = R * 0.30;
+  ctx.save();
+  ctx.translate(0, by - lh * 0.55);
+  ctx.translate(0, -open * R * 0.62);
+  ctx.rotate(-open * 0.34);
+  const lg = ctx.createLinearGradient(-lw / 2, -lh, lw / 2, 0);
+  lg.addColorStop(0, '#f0e0ed'); lg.addColorStop(1, '#cdb8ca');
+  ctx.fillStyle = lg;
+  rrPath(-lw / 2, -lh / 2, lw, lh, R * 0.07); ctx.fill();
+  ctx.fillStyle = 'rgba(238,128,178,.95)';
+  ctx.fillRect(-rw / 2, -lh / 2, rw, lh);
+  ctx.fillStyle = 'rgba(120,80,115,.20)';
+  ctx.fillRect(-lw / 2, lh / 2 - R * 0.045, lw, R * 0.045);
+
+  // bow on lid
+  ctx.fillStyle = 'rgba(238,140,185,.95)';
+  ctx.strokeStyle = 'rgba(226,110,160,.5)'; ctx.lineWidth = R * 0.02;
+  ctx.save(); ctx.translate(-R * 0.16, -lh * 0.55); ctx.rotate(-0.5);
+  ctx.beginPath(); ctx.ellipse(-R * 0.16, 0, R * 0.2, R * 0.085, 0, 0, 6.2832); ctx.fill(); ctx.stroke(); ctx.restore();
+  ctx.save(); ctx.translate(R * 0.16, -lh * 0.55); ctx.rotate(0.5);
+  ctx.beginPath(); ctx.ellipse(R * 0.16, 0, R * 0.2, R * 0.085, 0, 0, 6.2832); ctx.fill(); ctx.stroke(); ctx.restore();
+  ctx.fillStyle = '#e87aa8';
+  ctx.beginPath(); ctx.arc(0, -lh * 0.55, R * 0.075, 0, 6.2832); ctx.fill();
+  ctx.restore();
+
+  // light burst from opened box
+  if (open > 0.01){
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    const oy = by - R * 0.1;
+    const bg2 = ctx.createRadialGradient(0, oy, 0, 0, oy, R * 1.6 * open);
+    bg2.addColorStop(0, 'rgba(255,235,248,' + (0.5 * open).toFixed(3) + ')');
+    bg2.addColorStop(0.4, 'rgba(255,170,215,' + (0.24 * open).toFixed(3) + ')');
+    bg2.addColorStop(1, 'rgba(255,160,210,0)');
+    ctx.fillStyle = bg2; ctx.beginPath(); ctx.arc(0, oy, R * 1.6 * open, 0, 6.2832); ctx.fill();
+    // rays
+    for (let i = 0; i < 14; i++){
+      const ang = -Math.PI * 0.5 + (i - 6.5) * 0.21;
+      const len = R * (0.9 + 1.5 * open) * (0.6 + 0.4 * ((i * 37) % 10) / 10);
+      ctx.strokeStyle = 'rgba(255,190,225,' + (0.2 * open).toFixed(3) + ')';
+      ctx.lineWidth = R * 0.045;
+      ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(Math.cos(ang) * R * 0.2, oy + Math.sin(ang) * R * 0.2);
+      ctx.lineTo(Math.cos(ang) * len, oy + Math.sin(ang) * len); ctx.stroke();
+    }
+    // rising sparkles
+    for (let i = 0; i < 16; i++){
+      const a2 = (i * 2.39996) % 6.2832;
+      const dist = (R * (0.4 + 1.5 * open)) * (0.55 + 0.45 * ((i * 13) % 7) / 7);
+      const py = oy + Math.sin(a2) * dist * 0.55 - open * R * 1.15 * (0.5 + ((i * 7) % 5) / 5);
+      const px = Math.cos(a2) * dist;
+      ctx.globalAlpha = open * (1 - open * 0.35);
+      ctx.fillStyle = i % 3 === 0 ? '#fff3fa' : '#ffc2de';
+      ctx.beginPath(); ctx.arc(px, py, R * (0.035 + 0.03 * ((i * 11) % 4) / 4), 0, 6.2832); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  ctx.restore();
+}
+
 /* ---------- main loop ---------- */
 function frame(now){
   const dt = Math.min(0.05, (now - lastT) / 1000 || 0);
   lastT = now; time += dt;
   if (introOn){
-    introT += dt;
-    if (introT >= TITLE_AT) document.body.classList.add('showtitle');
-    if (introT >= INTRO_END){ document.body.classList.add('showui'); introOn = false; }
+    giftT += dt;
+    introT = Math.max(0, giftT - GIFT_DELAY);
+    if (giftT >= TITLE_AT + GIFT_DELAY) document.body.classList.add('showtitle');
+    if (giftT >= INTRO_END + GIFT_DELAY){ document.body.classList.add('showui'); introOn = false; }
   }
   if (!dragging) angle += (0.22 + vel) * dt;
   vel *= Math.pow(0.05, dt);
@@ -1544,6 +1665,7 @@ function frame(now){
   else drawFrostTree(dt, angle);
   ctx.restore();
 
+  drawGiftIntro(giftT);
   drawSantaFlying(dt);
   bloomPass();
   drawOrbs(dt);
