@@ -24,9 +24,9 @@ body:not(.showui) #bar{pointer-events:none}
 #bar button{border:1px solid rgba(140,200,255,.25);background:rgba(10,24,42,.62);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#d7ecff;font-size:13px;padding:9px 14px;border-radius:999px;cursor:pointer;letter-spacing:.05em}
 #bar button:active{transform:scale(.96)}
 #bar button.on{background:rgba(255,200,90,.92);color:#22160a;border-color:transparent}
-#panel{position:fixed;inset:0;z-index:20;display:flex;justify-content:center;align-items:flex-end;background:rgba(3,8,15,.55);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);overflow-y:auto;padding-top:30px}
+#panel{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;background:rgba(3,8,15,.55);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);overflow-y:auto;-webkit-overflow-scrolling:touch;padding-top:30px}
 #panel.hide{display:none}
-.card{width:min(560px,100%);padding:22px 20px calc(24px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(20,38,62,.96),rgba(9,19,34,.98));border-radius:26px 26px 0 0;border:1px solid rgba(120,190,255,.2);border-bottom:none;box-shadow:0 -18px 60px rgba(0,0,0,.55);animation:up .5s cubic-bezier(.2,.8,.2,1) both}
+.card{width:min(560px,100%);margin-top:auto;flex:none;padding:22px 20px calc(24px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(20,38,62,.96),rgba(9,19,34,.98));border-radius:26px 26px 0 0;border:1px solid rgba(120,190,255,.2);border-bottom:none;box-shadow:0 -18px 60px rgba(0,0,0,.55);animation:up .5s cubic-bezier(.2,.8,.2,1) both}
 .card .ptitle{font-size:22px;font-weight:700;letter-spacing:.04em}
 .card .psub{font-size:12.5px;color:rgba(190,215,245,.55);margin:6px 0 18px;letter-spacing:.08em}
 .fl{display:block;font-size:12px;color:rgba(190,215,245,.6);letter-spacing:.12em;margin:14px 0 7px}
@@ -1485,7 +1485,9 @@ function start(){
   state.style = sel ? (+sel.dataset.i) : 0;
   updateBanner();
   writeHash();
-  if (musicOn) startMusic();
+  musicOn = true;
+  $('#btnMusic').classList.add('on');
+  startMusic();
   $('#panel').classList.add('hide');
   $('#bar').style.display = 'flex';
   $('#hint').style.opacity = '1';
@@ -1608,6 +1610,7 @@ $('#inAudio').addEventListener('change', e => {
   fr.readAsDataURL(f);
 });
 renderMusic();
+try { getBgm(); } catch (e) {}
 function startMusic(){
   clearTimeout(musicTimer);
   if (bgm) bgm.pause();
