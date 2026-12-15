@@ -1214,10 +1214,26 @@ function playMelody(){
   }
   next();
 }
+let bgm = null, synthOn = false;
+function getBgm(){
+  if (!bgm){
+    bgm = new Audio('music/wish.mp3');
+    bgm.loop = true; bgm.preload = 'auto'; bgm.volume = 0.9;
+    bgm.addEventListener('error', () => { if (musicOn && !synthOn){ bgm = null; synthOn = true; playMelody(); } });
+  }
+  return bgm;
+}
+function startMusic(){
+  if (synthOn){ playMelody(); return; }
+  const a = getBgm();
+  const p = a.play();
+  if (p && p.catch) p.catch(() => { if (musicOn && !synthOn){ synthOn = true; playMelody(); } });
+}
 $('#btnMusic').addEventListener('click', () => {
   musicOn = !musicOn;
   $('#btnMusic').classList.toggle('on', musicOn);
-  if (musicOn) playMelody(); else { clearTimeout(musicTimer); }
+  if (musicOn) startMusic();
+  else { clearTimeout(musicTimer); if (bgm) bgm.pause(); }
 });
 
 /* ---------- boot ---------- */
