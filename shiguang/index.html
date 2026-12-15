@@ -111,7 +111,7 @@
   var _o = XMLHttpRequest.prototype.open;
   if (_o) XMLHttpRequest.prototype.open = function(){ var a = Array.prototype.slice.call(arguments); if (a.length > 1) a[1] = fix(a[1]); return _o.apply(this, a); };
   var _W = window.Worker;
-  if (_W) window.Worker = function(u, o){ var x = fix(u); try{ x = String(x).replace('hand-worker.bundle.js', 'hand-worker.bundle.js?v=20261224'); }catch(_){} return new _W(x, o); };
+  if (_W) window.Worker = function(u, o){ var x = fix(u); try{ x = String(x).replace('hand-worker.bundle.js', 'hand-worker.bundle.js?v=20261225'); }catch(_){} return new _W(x, o); };
 })();
 </script>
 <script>
