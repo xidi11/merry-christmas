@@ -485,6 +485,7 @@ function drawDiyTree(dt, a){
   const g = ctx.createRadialGradient(W / 2, H * 0.55, 0, W / 2, H * 0.55, Math.max(W, H) * 0.78);
   g.addColorStop(0, '#12203a'); g.addColorStop(0.55, '#071120'); g.addColorStop(1, '#02060d');
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  drawArctic(5, time, a);
   const unit = Math.min(W * 0.95, H * 0.6) / 2.05;
   const cx = W / 2, cy = H * 0.635, F = 3.4;
   const gp = growP();
@@ -553,7 +554,7 @@ let photoRects = [];
 
 /* ---------- intro timeline ---------- */
 let introT = 0, giftT = 0, introOn = true;
-const GIFT_DELAY = 1.25;
+const GIFT_DELAY = 1.25, BOUNCE_AT = 0.95;
 const TREE_A = 0.9, TREE_B = 3.5, PH_A = 3.5, PH_D = 0.22, TITLE_AT = 3.9, INTRO_END = 5.2;
 function seg(t, a, b){ return t <= a ? 0 : t >= b ? 1 : (t - a) / (b - a); }
 function ease(x){ x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); }
@@ -668,6 +669,114 @@ function drawSnow(dt){
     ctx.fillStyle = '#eaf6ff';
     ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.2832); ctx.fill();
   }
+  ctx.restore();
+}
+
+/* ---------- arctic backdrop: aurora + snow ridge + frozen lake ---------- */
+const ARCTIC = {
+  0: { ridge1:'#9cc4e8', ridge2:'#17324e', ice1:'#1a3a58', ice2:'#05121f', plate:'#a9d8ff', accent:'#8fdcff', aurora:0.55 },
+  1: { ridge1:'#7fa8cf', ridge2:'#0d2238', ice1:'#0f2a44', ice2:'#04101c', plate:'#a9d8f5', accent:'#7fe0c8', aurora:0 },
+  2: { ridge1:'#b18fd0', ridge2:'#1c0f26', ice1:'#241631', ice2:'#0a0512', plate:'#e3bfff', accent:'#c79bff', aurora:0.38 },
+  3: { ridge1:'#6f86c0', ridge2:'#0d1330', ice1:'#101a3c', ice2:'#040612', plate:'#9fb6ff', accent:'#7fa8ff', aurora:0.42 },
+  4: { ridge1:'#b0678a', ridge2:'#1a0a14', ice1:'#24101c', ice2:'#08040a', plate:'#ffb8d4', accent:'#ff8fc0', aurora:0.36 },
+  5: { ridge1:'#8fb0d0', ridge2:'#0c1a2e', ice1:'#12283f', ice2:'#040b14', plate:'#aad4f8', accent:'#9ccfff', aurora:0.45 },
+  6: { ridge1:'#8fd0b6', ridge2:'#0a2620', ice1:'#0f342c', ice2:'#03100d', plate:'#a8f0d0', accent:'#8fe8c0', aurora:0.4 },
+  7: { ridge1:'#8fb6dc', ridge2:'#0a1a2e', ice1:'#0e223a', ice2:'#02060d', plate:'#a8d8ff', accent:'#8fd2ff', aurora:0.5 }
+};
+function arcticRidge(hz, col, amp, seed){
+  const step = Math.max(6, W / 90);
+  ctx.beginPath(); ctx.moveTo(0, hz + 1);
+  for (let x = 0; x <= W + step; x += step){
+    const n = Math.sin(x * 0.011 + seed) * 0.5 + Math.sin(x * 0.023 + seed * 2.3) * 0.3 + Math.sin(x * 0.047 + seed * 4.1) * 0.2;
+    const pk = Math.pow(Math.max(0, 0.45 + 0.55 * n), 1.8);
+    ctx.lineTo(x, hz - pk * amp * H);
+  }
+  ctx.lineTo(W, hz + 1); ctx.closePath();
+  const g = ctx.createLinearGradient(0, hz - amp * H, 0, hz);
+  g.addColorStop(0, hexRgba(col, 0.5)); g.addColorStop(0.7, hexRgba(col, 0.85)); g.addColorStop(1, hexRgba(col, 1));
+  ctx.fillStyle = g; ctx.fill();
+  ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,.16)'; ctx.lineWidth = 1.2; ctx.stroke(); ctx.restore();
+}
+function drawArctic(id, t, a, noAurora){
+  const P = ARCTIC[id] || ARCTIC[0];
+  const hz = H * 0.665;
+  ctx.save();
+  if (!noAurora && P.aurora > 0) drawAurora(t * 0.85 + id * 1.7, P.aurora);
+  arcticRidge(hz, P.ridge2, 0.15, 1.3 + id);
+  arcticRidge(hz, P.ridge1, 0.085, 4.7 + id * 0.7);
+  const lg = ctx.createLinearGradient(0, hz, 0, H);
+  lg.addColorStop(0, P.ice1); lg.addColorStop(1, P.ice2);
+  ctx.fillStyle = lg; ctx.fillRect(0, hz, W, H - hz);
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  const hg = ctx.createLinearGradient(0, hz, 0, hz + (H - hz) * 0.45);
+  hg.addColorStop(0, hexRgba(P.accent, 0.26)); hg.addColorStop(1, hexRgba(P.accent, 0));
+  ctx.fillStyle = hg; ctx.fillRect(0, hz, W, (H - hz) * 0.45);
+  ctx.restore();
+  for (let i = 0; i < 16; i++){
+    const u = (i * 0.6180339 + 0.21) % 1, v = (i * 0.7548777 + 0.13) % 1;
+    const px = u * W, py = hz + (H - hz) * (0.10 + 0.85 * v);
+    const pw = W * (0.07 + 0.13 * ((i * 0.37) % 1)) * (0.4 + v);
+    const ph = pw * 0.18;
+    ctx.beginPath();
+    ctx.moveTo(px - pw * 0.5, py); ctx.lineTo(px - pw * 0.30, py - ph);
+    ctx.lineTo(px + pw * 0.36, py - ph * 0.85); ctx.lineTo(px + pw * 0.5, py); ctx.closePath();
+    ctx.fillStyle = hexRgba(P.plate, 0.05 + 0.03 * Math.sin(t * 0.8 + i)); ctx.fill();
+    ctx.strokeStyle = hexRgba(P.plate, 0.14); ctx.lineWidth = 1; ctx.stroke();
+  }
+  for (let k = 0; k < 3; k++){
+    const ph = ((t * 0.11 + k / 3) % 1);
+    const rx = W * (0.05 + ph * 0.42), ry = rx * 0.12;
+    ctx.beginPath(); ctx.ellipse(W / 2, hz + (H - hz) * 0.42, rx, ry, 0, 0, Math.PI * 2);
+    ctx.strokeStyle = hexRgba(P.plate, 0.2 * (1 - ph)); ctx.lineWidth = 1.4; ctx.stroke();
+  }
+  ctx.restore();
+}
+function drawBounceStar(gt){
+  if (gt > BOUNCE_AT + 0.34) return;
+  const hz = H * 0.665, ly = hz + (H - hz) * 0.45, cx = W / 2;
+  const fade = Math.max(0, 1 - seg(gt, BOUNCE_AT - 0.03, BOUNCE_AT + 0.3));
+  ctx.save();
+  [0.45, 0.78].forEach((ht) => {
+    const dt = gt - ht;
+    if (dt < 0 || dt > 1.25) return;
+    for (let k = 0; k < 2; k++){
+      const ph = (dt - k * 0.16) / 1.05;
+      if (ph <= 0 || ph >= 1) continue;
+      const rx = W * (0.03 + 0.17 * ph), ry = rx * 0.13;
+      ctx.beginPath(); ctx.ellipse(cx, ly, rx, ry, 0, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(196,232,255,' + (0.5 * (1 - ph)).toFixed(3) + ')';
+      ctx.lineWidth = 1.6; ctx.stroke();
+    }
+  });
+  const r = Math.min(W, H) * 0.030, topY = H * 0.2;
+  let y, sc = 1;
+  if (gt < 0.45){
+    const k = gt / 0.45; y = topY + (ly - topY) * k * k; sc = 0.55 + 0.45 * k;
+  } else if (gt < 0.78){
+    const k = (gt - 0.45) / 0.33, hh = H * 0.10;
+    y = ly - 4 * hh * k * (1 - k); sc = 1 - 0.12 * Math.sin(Math.PI * k);
+  } else if (gt < BOUNCE_AT){
+    const k = (gt - 0.78) / (BOUNCE_AT - 0.78), hh = H * 0.045;
+    y = ly - 4 * hh * k * (1 - k); sc = 1 - 0.1 * Math.sin(Math.PI * k);
+  } else {
+    const k = Math.min(1, (gt - BOUNCE_AT) / 0.32);
+    y = ly - (ly - H * 0.52) * ease(k); sc = 1 + 0.45 * k;
+  }
+  ctx.globalAlpha = fade;
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  const gg = ctx.createRadialGradient(cx, y, 0, cx, y, r * 3.6);
+  gg.addColorStop(0, 'rgba(255,245,210,.55)'); gg.addColorStop(0.4, 'rgba(180,220,255,.2)'); gg.addColorStop(1, 'rgba(150,210,255,0)');
+  ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(cx, y, r * 3.6, 0, Math.PI * 2); ctx.fill();
+  ctx.translate(cx, y); ctx.rotate(time * 0.9); ctx.scale(sc, sc);
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++){
+    const ang = -Math.PI / 2 + i * Math.PI / 5;
+    const rr = i % 2 === 0 ? r : r * 0.42;
+    ctx.lineTo(Math.cos(ang) * rr, Math.sin(ang) * rr);
+  }
+  ctx.closePath();
+  ctx.fillStyle = '#fffaf0'; ctx.shadowColor = 'rgba(255,236,180,.95)'; ctx.shadowBlur = r * 1.6; ctx.fill();
+  ctx.restore();
   ctx.restore();
 }
 function drawStar(sx, sy, size, t){
@@ -885,6 +994,7 @@ function drawParticleTree(dt, a){
   const g = ctx.createRadialGradient(W / 2, H * 0.55, 0, W / 2, H * 0.55, Math.max(W, H) * 0.78);
   g.addColorStop(0, '#0c2440'); g.addColorStop(0.55, '#061424'); g.addColorStop(1, '#02060d');
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  drawArctic(0, time, a);
 
   const unit = Math.min(W * 0.95, H * 0.6) / 2.05;
   const cx = W / 2, cy = H * 0.635, F = 3.4;
@@ -1209,6 +1319,7 @@ function drawAuroraTree(dt, a){
   const g = ctx.createLinearGradient(0, 0, 0, H);
   g.addColorStop(0, '#050e20'); g.addColorStop(0.55, '#081a2e'); g.addColorStop(1, '#03080f');
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  drawArctic(1, time, a, true);
 
   // stars
   const gp = growP();
@@ -1309,6 +1420,7 @@ function drawPhotoTree(dt, a){
   const g = ctx.createRadialGradient(W / 2, H * 0.6, 0, W / 2, H * 0.6, Math.max(W, H) * 0.8);
   g.addColorStop(0, '#26102c'); g.addColorStop(0.55, '#140a1d'); g.addColorStop(1, '#06040b');
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  drawArctic(2, time, a);
 
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   for (const b of S3.bokeh){
@@ -1433,6 +1545,7 @@ function neonStroke(fn, color, lw, blur, alpha){
 }
 function drawNeonTree(dt, a){
   ctx.fillStyle = '#050713'; ctx.fillRect(0, 0, W, H);
+  drawArctic(3, time, a);
   // subtle vignette glow
   const g = ctx.createRadialGradient(W / 2, H * 0.6, 0, W / 2, H * 0.6, Math.max(W, H) * 0.7);
   g.addColorStop(0, 'rgba(30,60,120,.25)'); g.addColorStop(1, 'rgba(0,0,0,0)');
@@ -1498,7 +1611,8 @@ function drawNeonTree(dt, a){
   });
   ctx.restore();
 
-  // star
+  // ornaments + star
+  drawOrnRing(cx, cy, unit, a, time, 0.13, 1.1);
   drawTopper(X(0), Y(1.12), unit, starK(2.5, 3.1), time, 'star');
 
   // photos
@@ -1560,6 +1674,7 @@ function buildS4(){
 }
 function drawPinkTree(dt, a){
   ctx.fillStyle = '#050308'; ctx.fillRect(0, 0, W, H);
+  drawArctic(4, time, a);
   const sk = introOn ? seg(introT, 0, 1.2) : 1;
   ctx.save();
   for (const s of S4.stars){
@@ -2019,9 +2134,9 @@ function frame(now){
   lastT = now; time += dt;
   if (introOn){
     giftT += dt;
-    introT = Math.max(0, giftT - GIFT_DELAY);
-    if (giftT >= TITLE_AT + GIFT_DELAY) document.body.classList.add('showtitle');
-    if (giftT >= INTRO_END + GIFT_DELAY){ document.body.classList.add('showui'); introOn = false; }
+    introT = Math.max(0, giftT - GIFT_DELAY - BOUNCE_AT);
+    if (giftT >= TITLE_AT + GIFT_DELAY + BOUNCE_AT) document.body.classList.add('showtitle');
+    if (giftT >= INTRO_END + GIFT_DELAY + BOUNCE_AT){ document.body.classList.add('showui'); introOn = false; }
   }
   if (!dragging) angle += (0.22 + vel) * dt;
   vel *= Math.pow(0.05, dt);
@@ -2047,7 +2162,8 @@ function frame(now){
   else drawFrostTree(dt, angle);
   ctx.restore();
 
-  drawGiftIntro(giftT);
+  drawBounceStar(giftT);
+  drawGiftIntro(giftT - BOUNCE_AT);
   drawSantaFlying(dt);
   bloomPass();
   drawOrbs(dt);
@@ -2507,6 +2623,7 @@ function drawMagicTree(dt, a){
   const bg = ctx.createRadialGradient(W * 0.5, H * 0.42, 0, W * 0.5, H * 0.5, Math.max(W, H) * 0.8);
   bg.addColorStop(0, '#12503f'); bg.addColorStop(0.5, '#0a3028'); bg.addColorStop(1, '#031210');
   ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+  drawArctic(6, time, a);
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   for (const b of S6.bokeh){
     const bx = b.x * W + Math.sin(time * 0.3 + b.ph) * 12, by = b.y * H + Math.cos(time * 0.25 + b.ph) * 10;
@@ -2711,6 +2828,7 @@ function drawFrostTree(dt, a){
   const bg = ctx.createRadialGradient(W * 0.5, H * 0.6, 0, W * 0.5, H * 0.6, Math.max(W, H) * 0.85);
   bg.addColorStop(0, '#0a1a2e'); bg.addColorStop(0.55, '#060d1b'); bg.addColorStop(1, '#02040a');
   ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+  drawArctic(7, time, a);
   // snowflakes (seed based)
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   for (let s = 0; s < 120; s++){
