@@ -42,6 +42,7 @@ body:not(.showui) #bar{pointer-events:none}
 .d4{background:radial-gradient(circle at 35% 35%,#fff,#ffd7ea 45%,#e0509c)}
 .d5{background:radial-gradient(circle at 35% 35%,#fff,#7dfcb4 45%,#ffd166 75%,#ff6b6b)}
 .d6{background:radial-gradient(circle at 35% 35%,#fff,#2fa86a 45%,#c8202e 80%,#ffd45e)}
+.d7{background:radial-gradient(circle at 35% 35%,#fff,#c7e8ff 45%,#2f6fd0)}
 .st.sel{border-color:rgba(255,205,100,.85);background:rgba(255,205,100,.14);color:#ffe9b8}
 .phrow{display:flex;flex-wrap:wrap;gap:10px}
 .aurow{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
@@ -67,7 +68,8 @@ body[data-style="6"] #banner .sub{font-size:clamp(11px,2.6vw,14px);margin-top:4p
 .code{display:none;position:fixed;left:22px;top:54px;z-index:6;font-family:Consolas,"Courier New",monospace;font-size:12px;line-height:2;color:rgba(190,210,235,.42);white-space:pre;pointer-events:none}
 @media(min-width:900px){body[data-style="4"] .code{display:block}
 body[data-style="6"] .code{display:block;top:200px}
-@media (max-width:1100px){body[data-style="6"] .code{display:none}}}
+body[data-style="7"] .code{display:block;top:92px;font-size:10px;line-height:1.62}
+@media (max-width:1100px){body[data-style="6"] .code,body[data-style="7"] .code{display:none}}}
 @media(max-width:760px){
 #pinkLayer{left:14px;right:14px;width:auto;top:auto;bottom:74px;transform:none;text-align:center}
 #pinkLayer .pt{font-size:32px;margin-bottom:10px;transform:none}
@@ -104,7 +106,8 @@ body[data-style="6"] .code{display:block;top:200px}
     <input id="inSub" class="inp" maxlength="26" placeholder="—— 送给最可爱的你" value="—— 送给最可爱的你">
     <label class="fl">选个样子</label>
     <div class="styles" id="styles">
-      <button type="button" class="st sel" data-i="6"><span class="dot d6"></span>魔法圣诞树 · 大片同款</button>
+      <button type="button" class="st sel" data-i="7"><span class="dot d7"></span>霜蓝光带树 · 代码同款</button>
+      <button type="button" class="st" data-i="6"><span class="dot d6"></span>魔法圣诞树 · 大片同款</button>
       <button type="button" class="st" data-i="0"><span class="dot d0"></span>流光粒子树</button>
       <button type="button" class="st" data-i="1"><span class="dot d1"></span>极光星河树</button>
       <button type="button" class="st" data-i="2"><span class="dot d2"></span>照片云圣诞树</button>
@@ -179,7 +182,7 @@ window.addEventListener('pointermove', e => {
 window.addEventListener('pointerleave', () => { tilt.tx = 0; tilt.ty = 0; });
 
 const DEFAULT_ORNS = ['ball', 'star', 'snow', 'cane', 'bell', 'bow', 'gift', 'heart', 'sock', 'candy'];
-const state = { text: '圣诞快乐', sub: '—— 送给最可爱的你', style: 6, photos: [], para: '', audio: '', aname: '', music: 'wish', orns: DEFAULT_ORNS.slice(), topper: '', topperImg: '', topperName: '', diy: { th: 0, w: 1 } };
+const state = { text: '圣诞快乐', sub: '—— 送给最可爱的你', style: 7, photos: [], para: '', audio: '', aname: '', music: 'wish', orns: DEFAULT_ORNS.slice(), topper: '', topperImg: '', topperName: '', diy: { th: 0, w: 1 } };
 const DEFAULT_POEM = '把冬夜的星光，\n折成一棵粉色的树。\n愿你的心愿慢慢实现，\n愿你的日子温暖明亮。\n圣诞快乐，往后也快乐。';
 let imgs = [];
 
@@ -1309,7 +1312,8 @@ function frame(now){
   else if (activeStyle === 3) drawNeonTree(dt, angle);
   else if (activeStyle === 4) drawPinkTree(dt, angle);
   else if (activeStyle === 5) drawDiyTree(dt, angle);
-  else drawMagicTree(dt, angle);
+  else if (activeStyle === 6) drawMagicTree(dt, angle);
+  else drawFrostTree(dt, angle);
   ctx.restore();
 
   bloomPass();
@@ -1371,6 +1375,7 @@ function updateBanner(){
   $('#pinkPara').textContent = state.para || DEFAULT_POEM;
 }
 const CODE_LINES = 'christmas.py\n\n1  # Christmas Eve\n2  tree = Pine(color="pink")\n\n4  light = gift.open()\n5  await light.spiral()\n6  dust = light.scatter()\n7  await dust.gather()\n\n9  tree.form_from(dust)\n\n11 await tree.wrap(ribbon)\n12 tree.top = heart(dust)\n13 write("Merry Christmas")';
+const CODE_LINES2 = 'frost_tree.py\n\ndef star_point(i):\n    angle = i * tau / 10\n    r = 46 if i % 2 == 0 else 20\n    return r*sin(angle), r*cos(angle)\n\nFROST = "#c7e8ff"\nICE = "#c8edff"\nHEIGHT = 482\nRADIUS = 254\n\ndef ribbon(u, phase):\n    angle = tau * 5.4 * u + phase\n    radius = RADIUS * u\n    x = radius * cos(angle)\n    z = radius * sin(angle)\n    y = HEIGHT * u + z * 0.16\n    return x, y, z\n\ndef shimmer(t, seed):\n    wave = sin(t * 2 + seed)\n    return (1 + wave) / 2\n\ndef lantern(u, t):\n    x, y, z = ribbon(u, t / 4)\n    glow = shimmer(t, u * tau)\n    return x, y, z, glow\n\ndef ember(speed, angle, age):\n    reach = 1 - exp(-1.6 * age)\n    x = speed * cos(angle) * reach\n    y = speed * sin(angle) * reach\n    return x, y + 14 * age ** 2\n\ndef snowflake(seed, t):\n    drift = sin(t / 3 + seed)\n    x = seed * 71 + 8 * drift\n    y = seed * 17 + t * 12\n    return x % WIDTH, y % HEIGHT';
 $('#codePanel').textContent = CODE_LINES;
 function toast(msg){
   const el = $('#toast'); el.textContent = msg; el.classList.add('show');
@@ -1393,7 +1398,7 @@ function readHash(){
     if (!d || d.v !== 1) return false;
     state.text = String(d.t || '圣诞快乐').slice(0, 30);
     state.sub = String(d.s || '').slice(0, 26);
-    state.style = Math.max(0, Math.min(6, d.st | 0));
+    state.style = Math.max(0, Math.min(7, d.st | 0));
     state.para = String(d.q || '').slice(0, 120);
     state.photos = Array.isArray(d.p) ? d.p.filter(x => typeof x === 'string' && x.startsWith('data:image')).slice(0, 4) : [];
     state.audio = (typeof d.a === 'string' && d.a.startsWith('data:audio')) ? d.a : '';
@@ -1425,7 +1430,7 @@ function loadImages(cb){
     im.src = src;
   });
 }
-const builders = [buildS1, buildS2, buildS3, null, buildS4, buildS5, buildS6];
+const builders = [buildS1, buildS2, buildS3, null, buildS4, buildS5, buildS6, buildS7];
 
 function renderThumbs(){
   const row = $('#phrow'); row.innerHTML = '';
@@ -1482,6 +1487,7 @@ function buildStyle(i){
   const b = builders[i];
   if (b) b();
   document.body.dataset.style = i;
+  const cp = $('#codePanel'); if (cp) cp.textContent = (i === 7) ? CODE_LINES2 : CODE_LINES;
 }
 function start(){
   state.text = ($('#inText').value.trim() || '圣诞快乐').slice(0, 30);
@@ -1937,6 +1943,139 @@ function drawMagicTree(dt, a){
     ctx.font = 'italic ' + Math.round(Math.min(17, W * 0.011)) + 'px Georgia, "Times New Roman", serif';
     ctx.fillStyle = 'rgba(240,235,215,.62)';
     ctx.fillText('A Little Magic. A Lot of Memories.', W * 0.09, H * 0.075 + Math.min(24, W * 0.016));
+    ctx.restore();
+  }
+}
+
+/* ---------- style 7: 霜蓝光带树 (frost ribbon tree) ---------- */
+let S7 = null;
+function buildS7(){
+  const embers = [];
+  for (let i = 0; i < 64; i++){
+    embers.push({ sp: 24 + Math.random() * 130, ang: Math.random() * 6.2832, st: 3.6 + Math.random() * 3.6 });
+  }
+  S7 = { embers };
+}
+function drawFrostTree(dt, a){
+  if (!S7) buildS7();
+  // sky
+  const bg = ctx.createRadialGradient(W * 0.5, H * 0.6, 0, W * 0.5, H * 0.6, Math.max(W, H) * 0.85);
+  bg.addColorStop(0, '#0a1a2e'); bg.addColorStop(0.55, '#060d1b'); bg.addColorStop(1, '#02040a');
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+  // snowflakes (seed based)
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  for (let s = 0; s < 120; s++){
+    const drift = Math.sin(time / 3 + s);
+    const x = ((s * 71 + 8 * drift) % W + W) % W;
+    const y = ((s * 17 + time * 12) % H + H) % H;
+    ctx.globalAlpha = 0.22 + 0.42 * Math.abs(Math.sin(s * 1.7 + time * 0.7));
+    ctx.fillStyle = '#c7e8ff';
+    ctx.beginPath(); ctx.arc(x, y, 0.9 + (s % 3) * 0.55, 0, 6.2832); ctx.fill();
+  }
+  ctx.restore();
+
+  const HEIGHT = 482, RADIUS = 254;
+  const treeH = Math.min(H * 0.55, W * 0.86);
+  const k = treeH / HEIGHT;
+  const cx = W / 2;
+  const topY = Math.max(H * 0.275, (H - treeH) * 0.46);
+  const gp = introOn ? ease(seg(introT, 0.3, 5.4)) : 1;
+  const phase = time * 0.5;
+  const ca = Math.cos(a), sa = Math.sin(a);
+  const P = (u, ph) => {
+    const ang = 6.2832 * 5.4 * u + ph;
+    const rad = RADIUS * u;
+    const bx = rad * Math.cos(ang), bz = rad * Math.sin(ang);
+    const rx = bx * ca - bz * sa, rz = bx * sa + bz * ca;
+    return { x: cx + rx * k, y: topY + (HEIGHT * u + rz * 0.16) * k, z: rz };
+  };
+
+  // ribbons
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  const strokeRib = (ph, mul) => {
+    const M = Math.max(2, Math.ceil(380 * gp));
+    ctx.beginPath();
+    for (let i = 0; i <= M; i++){
+      const u = gp * 0.996 * i / M;
+      const p = P(u, ph);
+      if (i) ctx.lineTo(p.x, p.y); else ctx.moveTo(p.x, p.y);
+    }
+    ctx.strokeStyle = 'rgba(100,170,255,' + (0.06 * mul) + ')'; ctx.lineWidth = k * 30; ctx.stroke();
+    ctx.strokeStyle = 'rgba(150,210,255,' + (0.14 * mul) + ')'; ctx.lineWidth = k * 10; ctx.stroke();
+    ctx.strokeStyle = 'rgba(199,232,255,' + (0.42 * mul) + ')'; ctx.lineWidth = k * 2.8; ctx.stroke();
+    ctx.strokeStyle = 'rgba(246,252,255,' + (0.85 * mul) + ')'; ctx.lineWidth = k * 1.1; ctx.stroke();
+  };
+  strokeRib(phase + 2.5, 0.5);
+  strokeRib(phase, 1);
+
+  // lanterns shimmering along ribbon
+  if (gp > 0.02){
+    const NL = 110;
+    for (let i = 0; i < NL * gp; i++){
+      const u = (i + 0.5) / NL * gp;
+      const p = P(u, phase);
+      const glow = 0.5 + 0.5 * Math.sin(time * 2 + u * 6.2832);
+      const r = k * (1.1 + 2.6 * glow * glow);
+      ctx.globalAlpha = 0.14 + 0.52 * glow;
+      ctx.fillStyle = glow > 0.74 ? '#ffffff' : '#c8edff';
+      ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 6.2832); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+  ctx.restore();
+
+  // star at top (star_point + starlight)
+  const starK = backOut(introOn ? seg(introT, 0.1, 0.7) : 1);
+  if (starK > 0.01){
+    const pulse = 0.8 + 0.2 * Math.cos(time);
+    const sy0 = topY - k * 10;
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    const hg = ctx.createRadialGradient(cx, sy0, 0, cx, sy0, k * 90);
+    hg.addColorStop(0, 'rgba(205,238,255,' + (0.4 * starK) + ')');
+    hg.addColorStop(0.35, 'rgba(120,190,255,' + (0.16 * starK) + ')');
+    hg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(cx, sy0, k * 90, 0, 6.2832); ctx.fill();
+    for (let i = 0; i < 12; i++){
+      const ang = i * 6.2832 / 12 + 0.31;
+      const rays = Math.pow(Math.abs(Math.cos(4 * ang)), 12);
+      const len = k * (30 + 64 * rays) * starK * (0.7 + 0.3 * pulse);
+      ctx.strokeStyle = 'rgba(215,242,255,' + ((0.16 + 0.55 * rays) * starK) + ')';
+      ctx.lineWidth = k * (0.9 + rays * 1.8);
+      ctx.beginPath(); ctx.moveTo(cx + Math.cos(ang) * k * 12, sy0 + Math.sin(ang) * k * 12);
+      ctx.lineTo(cx + Math.cos(ang) * (k * 12 + len), sy0 + Math.sin(ang) * (k * 12 + len)); ctx.stroke();
+    }
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++){
+      const ang = i * 6.2832 / 10;
+      const r = (i % 2 === 0 ? 38 : 16) * k * starK * (0.94 + 0.06 * pulse);
+      const px = cx + r * Math.sin(ang), py = sy0 - r * Math.cos(ang);
+      if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py);
+    }
+    ctx.closePath();
+    const sg = ctx.createRadialGradient(cx, sy0, 0, cx, sy0, k * 50);
+    sg.addColorStop(0, 'rgba(255,255,255,' + starK + ')');
+    sg.addColorStop(0.6, 'rgba(220,244,255,' + (0.85 * starK) + ')');
+    sg.addColorStop(1, 'rgba(160,215,255,' + (0.55 * starK) + ')');
+    ctx.fillStyle = sg;
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // embers rising from the base
+  if (gp > 0.7){
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    const baseYs = topY + HEIGHT * k;
+    for (const e of S7.embers){
+      const age = (introOn ? introT : time) - e.st;
+      if (age < 0 || age > 2.8) continue;
+      const reach = 1 - Math.exp(-1.6 * age);
+      const ex = cx + e.sp * Math.cos(e.ang) * reach * k;
+      const ey = baseYs - (e.sp * Math.sin(e.ang) * reach + 14 * age * age) * k;
+      const fade = 1 - age / 2.8;
+      ctx.globalAlpha = fade * 0.85;
+      ctx.fillStyle = '#c8edff';
+      ctx.beginPath(); ctx.arc(ex, ey, k * (1 + 1.2 * fade), 0, 6.2832); ctx.fill();
+    }
     ctx.restore();
   }
 }
