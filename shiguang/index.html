@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-CN">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#07140f"><title>拾光圣诞 · 3D 粒子圣诞树</title><link rel="stylesheet" href="./christmas.css?v=20261221"><script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.js","three/addons/":"./vendor/three/examples/jsm/","/vendor/mediapipe/vision_bundle.mjs":"./vendor/mediapipe/vision_bundle.mjs"}}</script></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#07140f"><title>拾光圣诞 · 3D 粒子圣诞树</title><link rel="stylesheet" href="/christmas.css?v=20261222"><script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.js","three/addons/":"./vendor/three/examples/jsm/","/vendor/mediapipe/vision_bundle.mjs":"./vendor/mediapipe/vision_bundle.mjs","/vendor/mediapipe/wasm/vision_wasm_internal.js":"./vendor/mediapipe/wasm/vision_wasm_internal.js","/vendor/mediapipe/wasm/vision_wasm_module_internal.js":"./vendor/mediapipe/wasm/vision_wasm_module_internal.js","https://xidi11.github.io/vendor/mediapipe/wasm/vision_wasm_internal.js":"./vendor/mediapipe/wasm/vision_wasm_internal.js","https://xidi11.github.io/vendor/mediapipe/wasm/vision_wasm_module_internal.js":"./vendor/mediapipe/wasm/vision_wasm_module_internal.js"}}</script></head>
 <body>
 <div id="scene" aria-label="可旋转的圣诞粒子场景"></div>
 <header class="topbar"><a class="brand" href="/">✦ <span>拾光圣诞<small>A LITTLE CHRISTMAS MAGIC</small></span></a><div class="top-actions"><span class="privacy">本地运行 · 照片与音乐不上传</span><button id="fullscreen" class="quiet" title="只看作品，按 Esc 退出全屏">全屏欣赏</button></div></header>
@@ -92,6 +92,20 @@
     }catch(_){}
     return u;
   }
+  function fixStr(s){
+    try{
+      s = String(s);
+      if (s.charAt(0) === '/' && s.charAt(1) !== '/' && s.indexOf('/merry-christmas/') !== 0 && location.pathname.indexOf('/merry-christmas/') === 0) return '.' + s;
+      if (s.indexOf('https://xidi11.github.io/vendor/') === 0 && location.pathname.indexOf('/merry-christmas/') === 0) return './vendor/' + s.slice('https://xidi11.github.io/vendor/'.length);
+    }catch(_){}
+    return s;
+  }
+  try{
+    var dsc = Object.getOwnPropertyDescriptor(HTMLScriptElement.prototype, 'src');
+    if (dsc && dsc.set) Object.defineProperty(HTMLScriptElement.prototype, 'src', { get: dsc.get, set: function(v){ return dsc.set.call(this, fixStr(v)); }, configurable: true });
+    var sa = Element.prototype.setAttribute;
+    Element.prototype.setAttribute = function(n, v){ if (/^(src|href)$/i.test(n)) v = fixStr(v); return sa.call(this, n, v); };
+  }catch(_){}
   var _f = window.fetch;
   if (_f) window.fetch = function(u, o){ return _f.call(window, fix(u), o); };
   var _o = XMLHttpRequest.prototype.open;
