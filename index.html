@@ -13,7 +13,12 @@ body.ready #cv{opacity:1;transform:none}
 #gcv{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;display:none}
 #banner{position:fixed;left:0;right:0;top:max(18px,4.5vh);text-align:center;pointer-events:none;z-index:5;padding:0 16px}
 #banner h1{margin:0;font-family:"STKaiti","KaiTi","Kaiti SC","楷体",serif;font-weight:700;font-size:clamp(28px,7vw,62px);line-height:1.16;letter-spacing:.05em}
-#banner h1 span{display:inline-block;opacity:0;background:linear-gradient(180deg,#fffbe6,#ffe08a 48%,#ffb44d 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 14px rgba(255,196,84,.55)) drop-shadow(0 0 30px rgba(255,170,60,.3))}
+#banner h1 span{display:inline-block;opacity:0;background:linear-gradient(180deg,var(--t1,#fffbe6),var(--t2,#ffe08a) 48%,var(--t3,#ffb44d) 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 14px var(--tglow,rgba(255,196,84,.55))) drop-shadow(0 0 30px rgba(255,170,60,.3))}
+#forLine{margin-top:8px;font-family:"Segoe Script","Brush Script MT","Lucida Handwriting",cursive;font-size:clamp(18px,4.2vw,29px);color:var(--t2,#ffe08a);text-shadow:0 0 20px var(--tglow,rgba(255,196,84,.55));letter-spacing:.02em;opacity:0;transition:opacity 1.3s .8s;pointer-events:none}
+body.showtitle #forLine{opacity:.95}
+body[data-style="4"] #forLine{display:none}
+body[data-style="6"] #forLine{font-family:Georgia,"Times New Roman",serif;font-style:italic;font-size:clamp(14px,3vw,20px);letter-spacing:.06em;margin-top:3px}
+body[data-style="5"] #forLine{font-family:Georgia,serif;font-style:italic}
 body.showtitle #banner h1 span{animation:up .65s cubic-bezier(.2,.8,.2,1) both}
 #banner .sub{margin-top:8px;font-size:clamp(13px,3.2vw,17px);color:rgba(226,240,255,.78);letter-spacing:.12em;font-family:"STKaiti","KaiTi","楷体",serif;text-shadow:0 0 12px rgba(120,190,255,.35);opacity:0;transition:opacity 1s .3s}
 body.showtitle #banner .sub{opacity:1}
@@ -99,7 +104,7 @@ body[data-style="7"] .code{display:block;top:92px;font-size:10px;line-height:1.6
 <body>
 <canvas id="cv"></canvas>
 <canvas id="gcv"></canvas>
-<div id="banner"><h1 id="bTitle"></h1><div class="sub" id="bSub"></div></div>
+<div id="banner"><h1 id="bTitle"></h1><div class="sub" id="bSub"></div><div id="forLine"></div></div>
 <div id="pinkLayer"><div class="pt" id="pinkTitle">Merry Christmas</div><div class="pto" id="pinkTo"></div><div class="pp" id="pinkPara"></div></div>
 <div class="code" id="codePanel"></div>
 <div id="cd"><div class="cdbox" id="cdBox"><div class="cdrow"><div class="cdcell"><span class="cdnum" id="cdD">0</span><span class="cdlab">天</span></div><div class="cdcell"><span class="cdnum" id="cdH">00</span><span class="cdlab">时</span></div><div class="cdcell"><span class="cdnum" id="cdM">00</span><span class="cdlab">分</span></div><div class="cdcell"><span class="cdnum" id="cdS">00</span><span class="cdlab">秒</span></div></div><div class="cdcap" id="cdCap"></div></div></div>
@@ -118,6 +123,10 @@ body[data-style="7"] .code{display:block;top:92px;font-size:10px;line-height:1.6
     <input id="inText" class="inp" maxlength="30" placeholder="圣诞快乐" value="圣诞快乐">
     <label class="fl">署名（可留空）</label>
     <input id="inSub" class="inp" maxlength="26" placeholder="—— 送给最可爱的你" value="—— 送给最可爱的你">
+    <label class="fl">收件人（显示为 For 名字，可留空）</label>
+    <input id="inTo" class="inp" maxlength="20" placeholder="例如 Vicky">
+    <label class="fl">主题色（每棵树都有自己的配色）</label>
+    <div class="styles" id="tones"></div>
     <label class="fl">选个样子</label>
     <div class="styles" id="styles">
       <button type="button" class="st sel" data-i="7"><span class="dot d7"></span>霜蓝光带树 · 代码同款</button>
@@ -198,7 +207,34 @@ window.addEventListener('pointermove', e => {
 window.addEventListener('pointerleave', () => { tilt.tx = 0; tilt.ty = 0; });
 
 const DEFAULT_ORNS = ['ball', 'star', 'snow', 'cane', 'bell', 'bow', 'gift', 'heart', 'sock', 'candy'];
-const state = { text: '圣诞快乐', sub: '—— 送给最可爱的你', style: 7, photos: [], para: '', cd: '', audio: '', aname: '', music: 'wish', orns: DEFAULT_ORNS.slice(), topper: '', topperImg: '', topperName: '', diy: { th: 0, w: 1 } };
+const state = { text: '圣诞快乐', sub: '—— 送给最可爱的你', to: '', tone: 'auto', style: 7, photos: [], para: '', cd: '', audio: '', aname: '', music: 'wish', orns: DEFAULT_ORNS.slice(), topper: '', topperImg: '', topperName: '', diy: { th: 0, w: 1 } };
+const TONES = {
+  auto:  { label:'原色', c1:'#fffbe6', c2:'#ffe08a', c3:'#ffb44d', glow:'rgba(255,196,84,.55)', star:['#fff6d8','#ffd36b','#e8873a'] },
+  silver:{ label:'银白', c1:'#ffffff', c2:'#e2ecf8', c3:'#9db6d6', glow:'rgba(190,220,255,.5)', star:['#ffffff','#dfeaff','#9fb7d8'] },
+  pink:  { label:'浅粉', c1:'#fff2f8', c2:'#ffc4de', c3:'#ff7fae', glow:'rgba(255,150,195,.55)', star:['#fff0f6','#ffb6d4','#e0608f'] },
+  yellow:{ label:'浅黄', c1:'#fffde8', c2:'#ffe680', c3:'#ffc23d', glow:'rgba(255,214,110,.55)', star:['#fffbe0','#ffe27a','#e8a83a'] },
+  blue:  { label:'浅蓝', c1:'#f2faff', c2:'#a9d9ff', c3:'#4f9fe8', glow:'rgba(120,190,255,.55)', star:['#f0f8ff','#a8d8ff','#4f9fe8'] }
+};
+let toneStar = TONES.auto.star;
+function hexRgba(hex, a){ const n = parseInt(hex.slice(1), 16); return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')'; }
+function toneKey(){ return TONES[state.tone] ? state.tone : 'auto'; }
+function applyTone(){
+  const t = TONES[toneKey()];
+  const s = document.documentElement.style;
+  s.setProperty('--t1', t.c1); s.setProperty('--t2', t.c2); s.setProperty('--t3', t.c3); s.setProperty('--tglow', t.glow);
+  toneStar = t.star;
+}
+function renderTones(){
+  const box = $('#tones'); if (!box) return;
+  box.innerHTML = '';
+  Object.keys(TONES).forEach(k => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'st' + (k === toneKey() ? ' sel' : '');
+    b.textContent = TONES[k].label;
+    b.addEventListener('click', () => { state.tone = k; renderTones(); applyTone(); });
+    box.appendChild(b);
+  });
+}
 const DEFAULT_POEM = '把冬夜的星光，\n折成一棵粉色的树。\n愿你的心愿慢慢实现，\n愿你的日子温暖明亮。\n圣诞快乐，往后也快乐。';
 let imgs = [];
 
@@ -648,11 +684,11 @@ function drawStar(sx, sy, size, t){
   ctx.drawImage(SP[5], sx - size * 0.9, sy - size * 0.9, size * 1.8, size * 1.8);
   // long horizontal anamorphic streak
   const sg = ctx.createLinearGradient(sx - size * 8 * pulse, sy, sx + size * 8 * pulse, sy);
-  sg.addColorStop(0, 'rgba(255,220,140,0)'); sg.addColorStop(0.5, 'rgba(255,246,220,.75)'); sg.addColorStop(1, 'rgba(255,220,140,0)');
+  sg.addColorStop(0, hexRgba(toneStar[2], 0)); sg.addColorStop(0.5, hexRgba(toneStar[0], .78)); sg.addColorStop(1, hexRgba(toneStar[2], 0));
   ctx.strokeStyle = sg; ctx.lineWidth = Math.max(1, size * 0.05);
   ctx.beginPath(); ctx.moveTo(sx - size * 8 * pulse, sy); ctx.lineTo(sx + size * 8 * pulse, sy); ctx.stroke();
   ctx.translate(sx, sy); ctx.rotate(t * 0.35);
-  ctx.strokeStyle = 'rgba(255,228,150,.9)'; ctx.lineCap = 'round';
+  ctx.strokeStyle = hexRgba(toneStar[1], .92); ctx.lineCap = 'round';
   for (let i = 0; i < 4; i++){
     ctx.rotate(Math.PI / 2);
     const len = size * (i % 2 === 0 ? 2.6 : 1.7) * pulse;
@@ -2064,10 +2100,13 @@ function updateBanner(){
     h.appendChild(s);
   });
   $('#bSub').textContent = state.sub || '';
+  applyTone();
+  const fl = $('#forLine');
+  if (fl) fl.textContent = state.to ? ('For ' + state.to) : '';
   document.title = '🎄 ' + state.text;
   // pink style
   $('#pinkTitle').textContent = /^[\x20-\x7E]+$/.test(state.text) ? state.text : 'Merry Christmas';
-  let to = (state.sub || '').replace(/^[—\-–\s]+/, '');
+  let to = state.to || (state.sub || '').replace(/^[—\-–\s]+/, '');
   if (!to) to = '特别的你';
   if (/^to\s*[:：]/i.test(to)) $('#pinkTo').textContent = to;
   else $('#pinkTo').textContent = 'To: ' + to;
@@ -2089,6 +2128,8 @@ function writeHash(){
   if (state.topper) data.tp = state.topper;
   if (state.topperImg){ data.ti = state.topperImg; data.tn = state.topperName || ''; }
   data.y = { th: state.diy.th, w: state.diy.w };
+  if (state.to) data.rc = state.to;
+  if (state.tone && state.tone !== 'auto') data.tm = state.tone;
   try { history.replaceState(null, '', '#' + b64enc(JSON.stringify(data))); } catch (e) {}
 }
 function readHash(){
@@ -2100,6 +2141,8 @@ function readHash(){
     state.sub = String(d.s || '').slice(0, 26);
     state.style = Math.max(0, Math.min(7, d.st | 0));
     state.para = String(d.q || '').slice(0, 120);
+    state.to = String(d.rc || '').slice(0, 20);
+    state.tone = TONES[d.tm] ? d.tm : 'auto';
     state.cd = (typeof d.c === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d.c)) ? d.c : '';
     state.photos = Array.isArray(d.p) ? d.p.filter(x => typeof x === 'string' && x.startsWith('data:image')).slice(0, 4) : [];
     state.audio = (typeof d.a === 'string' && d.a.startsWith('data:audio')) ? d.a : '';
@@ -2194,6 +2237,7 @@ function start(){
   state.text = ($('#inText').value.trim() || '圣诞快乐').slice(0, 30);
   state.sub = $('#inSub').value.trim().slice(0, 26);
   state.para = $('#inPara').value.trim().slice(0, 120);
+  state.to = (($('#inTo') && $('#inTo').value) || '').trim().slice(0, 20);
   state.cd = ($('#inCd') && $('#inCd').value) || '';
   updateCd();
   const sel = document.querySelector('.st.sel');
@@ -2218,11 +2262,12 @@ $('#btnGo').addEventListener('click', start);
 $('#btnEdit').addEventListener('click', () => {
   $('#inText').value = state.text;
   $('#inSub').value = state.sub;
+  if ($('#inTo')) $('#inTo').value = state.to || '';
   $('#inPara').value = state.para;
   $('#inCd').value = state.cd || '';
   document.querySelectorAll('#styles .st').forEach(x => x.classList.toggle('sel', +x.dataset.i === state.style));
   const db = $('#diyBox'); if (db) db.style.display = (state.style === 5) ? '' : 'none';
-  renderThumbs(); renderMusic(); renderOrnChips(); renderDiyChips(); renderTop();
+  renderThumbs(); renderMusic(); renderOrnChips(); renderDiyChips(); renderTop(); renderTones();
   $('#panel').classList.remove('hide');
 });
 $('#btnCopy').addEventListener('click', async () => {
@@ -2679,10 +2724,10 @@ function drawFrostTree(dt, a){
   ctx.restore();
 
   const HEIGHT = 482, RADIUS = 254;
-  const treeH = Math.min(H * 0.55, W * 0.86);
+  const treeH = Math.min(H * 0.52, W * 0.86);
   const k = treeH / HEIGHT;
   const cx = W / 2;
-  const topY = Math.max(H * 0.275, (H - treeH) * 0.46);
+  const topY = Math.max(H * 0.33, (H - treeH) * 0.46);
   const gp = introOn ? ease(seg(introT, 0.3, 5.4)) : 1;
   const phase = time * 0.5;
   const ca = Math.cos(a), sa = Math.sin(a);
@@ -2919,9 +2964,29 @@ $('#inTopper').addEventListener('change', e => {
   };
   fr.readAsDataURL(f);
 });
-renderOrnChips(); renderDiyChips(); renderTop();
+renderOrnChips(); renderDiyChips(); renderTop(); renderTones();
+function readQuery(){
+  try {
+    const q = new URLSearchParams(location.search);
+    const to = (q.get('to') || q.get('rc') || '').trim().slice(0, 20);
+    const wish = (q.get('wish') || q.get('text') || '').trim().slice(0, 30);
+    const th = (q.get('theme') || q.get('tone') || '').trim().toLowerCase();
+    const map = { silver:'silver', white:'silver', '银':'silver', '银白':'silver', '白色':'silver', pink:'pink', '粉':'pink', '粉红':'pink', '浅粉':'pink', yellow:'yellow', gold:'yellow', '黄':'yellow', '浅黄':'yellow', blue:'blue', '蓝':'blue', '浅蓝':'blue', auto:'auto' };
+    let hit = false;
+    if (to){ state.to = to; hit = true; }
+    if (wish){ state.text = wish; hit = true; }
+    if (map[th]){ state.tone = map[th]; hit = true; }
+    if (hit){
+      if ($('#inText')) $('#inText').value = state.text;
+      if ($('#inTo')) $('#inTo').value = state.to || '';
+      renderTones();
+    }
+    return hit;
+  } catch (e) { return false; }
+}
 
 /* ---------- boot ---------- */
+readQuery();
 if (readHash()){
   updateBanner();
   $('#panel').classList.add('hide');
