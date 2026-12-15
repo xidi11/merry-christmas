@@ -42,6 +42,8 @@ body:not(.showui) #bar{pointer-events:none}
 .d4{background:radial-gradient(circle at 35% 35%,#fff,#ffd7ea 45%,#e0509c)}
 .st.sel{border-color:rgba(255,205,100,.85);background:rgba(255,205,100,.14);color:#ffe9b8}
 .phrow{display:flex;flex-wrap:wrap;gap:10px}
+.aurow{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.auname{font-size:12px;color:rgba(190,215,245,.65);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .thumb{position:relative;width:64px;height:64px;border-radius:14px;overflow:hidden;border:1px solid rgba(140,200,255,.3);flex:none}
 .thumb img{width:100%;height:100%;object-fit:cover;display:block}
 .thumb b{position:absolute;top:3px;right:3px;width:18px;height:18px;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;font-size:12px;font-weight:400;line-height:18px;text-align:center;cursor:pointer}
@@ -104,6 +106,13 @@ body[data-style="4"] #banner,body[data-style="4"] #hint{display:none}
     <textarea id="inPara" class="inp" rows="4" maxlength="120" placeholder="可留空"></textarea>
     <label class="fl">照片（最多 4 张）</label>
     <div class="phrow" id="phrow"></div>
+    <label class="fl">音乐（可选，选一首自己的歌）</label>
+    <div class="aurow">
+      <button type="button" class="st" id="btnAudio">♪ 选音频</button>
+      <span class="auname" id="auName">默认「願い〜あの頃のキミへ〜」</span>
+      <button type="button" class="st" id="btnAudioX" style="display:none">× 清除</button>
+    </div>
+    <div class="tip" style="text-align:left;margin-top:6px">音频会编进链接里，建议选 1MB 以内的短音频（mp3 最佳），太大链接会很长</div>
     <button type="button" class="go" id="btnGo">✨ 生成我的圣诞树</button>
     <div class="tip">生成后点「复制链接」就能发给 TA 啦 · 照片越多链接越长 建议 2~3 张</div>
   </div>
@@ -112,6 +121,7 @@ body[data-style="4"] #banner,body[data-style="4"] #hint{display:none}
 <div id="viewer"><img id="viewerImg" alt=""><div class="vhint">点击任意处关闭</div></div>
 <div id="toast"></div>
 <input id="inPhotos" type="file" accept="image/*" multiple style="display:none">
+<input id="inAudio" type="file" accept="audio/*" style="display:none">
 
 <script>
 (function(){
@@ -128,7 +138,7 @@ window.addEventListener('pointermove', e => {
 }, { passive: true });
 window.addEventListener('pointerleave', () => { tilt.tx = 0; tilt.ty = 0; });
 
-const state = { text: '圣诞快乐', sub: '—— 送给最可爱的你', style: 0, photos: [], para: '' };
+const state = { text: '圣诞快乐', sub: '—— 送给最可爱的你', style: 0, photos: [], para: '', audio: '', aname: '' };
 const DEFAULT_POEM = '把冬夜的星光，\n折成一棵粉色的树。\n愿你的心愿慢慢实现，\n愿你的日子温暖明亮。\n圣诞快乐，往后也快乐。';
 let imgs = [];
 
@@ -1076,6 +1086,7 @@ function toast(msg){
 }
 function writeHash(){
   const data = { v: 1, t: state.text, s: state.sub, st: state.style, p: state.photos, q: state.para };
+  if (state.audio){ data.a = state.audio; data.an = state.aname || ''; }
   try { history.replaceState(null, '', '#' + b64enc(JSON.stringify(data))); } catch (e) {}
 }
 function readHash(){
@@ -1088,6 +1099,8 @@ function readHash(){
     state.style = Math.max(0, Math.min(4, d.st | 0));
     state.para = String(d.q || '').slice(0, 120);
     state.photos = Array.isArray(d.p) ? d.p.filter(x => typeof x === 'string' && x.startsWith('data:image')).slice(0, 4) : [];
+    state.audio = (typeof d.a === 'string' && d.a.startsWith('data:audio')) ? d.a : '';
+    state.aname = String(d.an || '').slice(0, 40);
     return true;
   } catch (e) { return false; }
 }
@@ -1188,7 +1201,7 @@ $('#btnEdit').addEventListener('click', () => {
   $('#inSub').value = state.sub;
   $('#inPara').value = state.para;
   document.querySelectorAll('.st').forEach(x => x.classList.toggle('sel', +x.dataset.i === state.style));
-  renderThumbs();
+  renderThumbs(); renderAudioName();
   $('#panel').classList.remove('hide');
 });
 $('#btnCopy').addEventListener('click', async () => {
@@ -1243,15 +1256,40 @@ function playMelody(){
   }
   next();
 }
-let bgm = null, synthOn = false;
+let bgm = null, bgmSrc = '', synthOn = false;
 function getBgm(){
-  if (!bgm){
-    bgm = new Audio('music/wish.mp3');
+  const src = state.audio || 'music/wish.mp3';
+  if (!bgm || bgmSrc !== src){
+    if (bgm) bgm.pause();
+    bgmSrc = src; synthOn = false;
+    bgm = new Audio(src);
     bgm.loop = true; bgm.preload = 'auto'; bgm.volume = 0.9;
-    bgm.addEventListener('error', () => { if (musicOn && !synthOn){ bgm = null; synthOn = true; playMelody(); } });
+    bgm.addEventListener('error', () => { if (musicOn && !synthOn){ synthOn = true; playMelody(); } });
   }
   return bgm;
 }
+function renderAudioName(){
+  const on = !!state.audio;
+  $('#btnAudioX').style.display = on ? '' : 'none';
+  $('#auName').textContent = on ? (state.aname || '已选择音频') : '默认「願い〜あの頃のキミへ〜」';
+}
+$('#btnAudio').addEventListener('click', () => $('#inAudio').click());
+$('#btnAudioX').addEventListener('click', () => { state.audio = ''; state.aname = ''; renderAudioName(); toast('已恢复默认音乐'); });
+$('#inAudio').addEventListener('change', e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  if (f.size > 3 * 1024 * 1024){ toast('太大了 链接装不下 选 3MB 以内的吧'); return; }
+  if (f.size > 1024 * 1024) toast('音频有点大 链接会很长哦');
+  const fr = new FileReader();
+  fr.onload = () => {
+    if (typeof fr.result !== 'string' || !fr.result.startsWith('data:audio')){ toast('这个文件好像不是音频'); return; }
+    state.audio = fr.result; state.aname = f.name.slice(0, 40); renderAudioName();
+    toast('音频选好啦');
+  };
+  fr.onerror = () => toast('读取失败了 换个文件试试');
+  fr.readAsDataURL(f);
+});
+renderAudioName();
 function startMusic(){
   if (synthOn){ playMelody(); return; }
   const a = getBgm();
