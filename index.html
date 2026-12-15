@@ -1615,15 +1615,37 @@ $('#inAudio').addEventListener('change', e => {
 });
 renderMusic();
 try { getBgm(); } catch (e) {}
-function startMusic(){
+let autoArmDone = false;
+function armAutoMusic(){
+  if (autoArmDone) return;
+  autoArmDone = true;
+  const go = () => {
+    document.removeEventListener('pointerdown', go, true);
+    document.removeEventListener('touchstart', go, true);
+    document.removeEventListener('click', go, true);
+    if (musicOn && !isPlaying()) startMusic();
+  };
+  document.addEventListener('pointerdown', go, true);
+  document.addEventListener('touchstart', go, true);
+  document.addEventListener('click', go, true);
+}
+function isPlaying(){
+  if (state.music === 'jingle') return synthOn;
+  return !!(bgm && !bgm.paused && !bgm.ended);
+}
+function startMusic(auto){
   clearTimeout(musicTimer);
   if (bgm) bgm.pause();
   if (state.music === 'jingle'){ synthOn = true; playMelody(); return; }
   synthOn = false;
   const a = getBgm();
   if (!a){ synthOn = true; playMelody(); return; }
+  try { if (a.currentTime > 0.05 && a.readyState >= 2) a.currentTime = 0; } catch (e) {}
   const p = a.play();
-  if (p && p.catch) p.catch(() => { if (musicOn && !synthOn){ synthOn = true; playMelody(); } });
+  if (p && p.catch) p.catch(() => {
+    if (auto){ armAutoMusic(); return; }
+    if (musicOn && !synthOn){ synthOn = true; playMelody(); }
+  });
 }
 $('#btnMusic').addEventListener('click', () => {
   musicOn = !musicOn;
@@ -1631,7 +1653,6 @@ $('#btnMusic').addEventListener('click', () => {
   if (musicOn) startMusic();
   else { clearTimeout(musicTimer); if (bgm) bgm.pause(); }
 });
-
 
 /* ---------- style 6: 魔法圣诞树 (magic christmas) ---------- */
 let S6 = null;
@@ -1972,6 +1993,10 @@ if (readHash()){
   resetIntro();
   loopStarted = true;
   requestAnimationFrame(frame);
+  musicOn = true;
+  $('#btnMusic').classList.add('on');
+  startMusic(true);
+  armAutoMusic();
   setTimeout(() => { $('#hint').style.opacity = '0'; }, 6000);
 } else {
   updateBanner();
