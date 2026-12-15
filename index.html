@@ -1283,6 +1283,176 @@ function drawPinkTree(dt, a){
   }
 }
 
+
+/* ---------- flying santa on a moose ---------- */
+let _santaSeed = null;
+function drawSantaFlying(dt){
+  const R = Math.min(W * 0.105, H * 0.105);
+  const period = 32;
+  const tt = ((time + 6) % period) / period;
+  const x = -R * 2.6 + tt * (W + R * 5.2);
+  const baseY = H * 0.2;
+  const y = baseY + Math.sin(time * 0.55) * H * 0.035 + Math.sin(tt * 6.2832) * H * 0.045;
+  const bob = Math.sin(time * 3.4) * R * 0.035;
+  const tilt = Math.sin(time * 1.1) * 0.07 + Math.cos(tt * 6.2832) * 0.05;
+
+  ctx.save();
+  ctx.translate(x, y + bob);
+  ctx.rotate(tilt);
+  ctx.scale(R / 100, R / 100);   // local units: R == 100
+
+  // ---- sparkle trail behind ----
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 16; i++){
+    const ph = i * 0.7;
+    const tx = -170 - i * 22 - ((time * 26 + i * 17) % 22);
+    const ty = -32 + Math.sin(time * 2.4 + ph) * 26 - i * 1.5;
+    const tw = 0.5 + 0.5 * Math.sin(time * 5 + ph * 2);
+    ctx.globalAlpha = (0.55 - i * 0.03) * (0.4 + 0.6 * tw);
+    ctx.fillStyle = i % 3 === 0 ? '#fff2c4' : (i % 3 === 1 ? '#ffe1a8' : '#d9f0ff');
+    const sr = 3.2 - i * 0.12;
+    ctx.beginPath(); ctx.arc(tx, ty, sr * (0.6 + 0.6 * tw), 0, 6.2832); ctx.fill();
+  }
+  ctx.restore();
+
+  // ---- moose ----
+  const fur = '#8a5a33', furD = '#68411f', furL = '#a87342';
+  const legSwing = Math.sin(time * 6.2);
+  // legs (4), stretched along flight
+  const legs = [[-62, 16, -1.15, -0.25], [-44, 20, -0.55, 0.55], [42, 18, 0.45, -0.5], [60, 14, 0.95, 0.3]];
+  for (let i = 0; i < legs.length; i++){
+    const L = legs[i];
+    const sw = Math.sin(time * 6.2 + i * 1.7) * 10;
+    ctx.strokeStyle = i % 2 ? furD : fur;
+    ctx.lineWidth = 10; ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(L[0], L[1]);
+    const kneeX = L[0] + L[2] * 26 + sw * 0.4, kneeY = L[1] + 20;
+    ctx.lineTo(kneeX, kneeY);
+    ctx.lineTo(kneeX + L[3] * 26 + sw, kneeY + 14);
+    ctx.stroke();
+    // hoof
+    ctx.fillStyle = '#3a2a1c';
+    ctx.beginPath(); ctx.arc(kneeX + L[3] * 26 + sw, kneeY + 15, 5.5, 0, 6.2832); ctx.fill();
+  }
+  // body
+  const bg = ctx.createLinearGradient(0, -30, 0, 30);
+  bg.addColorStop(0, furL); bg.addColorStop(0.55, fur); bg.addColorStop(1, furD);
+  ctx.fillStyle = bg;
+  ctx.beginPath(); ctx.ellipse(0, 4, 74, 30, -0.06, 0, 6.2832); ctx.fill();
+  // tail
+  ctx.fillStyle = furD;
+  ctx.beginPath(); ctx.ellipse(-76, -2, 12, 9, 0.4, 0, 6.2832); ctx.fill();
+  // neck + head
+  ctx.fillStyle = fur;
+  ctx.beginPath(); ctx.ellipse(66, -22, 30, 22, -0.5, 0, 6.2832); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(94, -42, 22, 17, -0.2, 0, 6.2832); ctx.fill();
+  // snout
+  ctx.fillStyle = furL;
+  ctx.beginPath(); ctx.ellipse(112, -34, 14, 10, 0.05, 0, 6.2832); ctx.fill();
+  ctx.fillStyle = '#2f2014';
+  ctx.beginPath(); ctx.ellipse(123, -33, 5, 4.2, 0, 0, 6.2832); ctx.fill();
+  // eye
+  ctx.fillStyle = '#1a1108';
+  ctx.beginPath(); ctx.arc(99, -47, 2.8, 0, 6.2832); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.85)';
+  ctx.beginPath(); ctx.arc(100, -48, 1, 0, 6.2832); ctx.fill();
+  // ear
+  ctx.fillStyle = furD;
+  ctx.beginPath(); ctx.ellipse(82, -56, 8, 5, -0.7, 0, 6.2832); ctx.fill();
+  // antlers (palmed moose antlers)
+  const drawAntler = (ox, oy, sc, col) => {
+    ctx.save(); ctx.translate(ox, oy); ctx.scale(sc, sc);
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.quadraticCurveTo(-6, -22, -24, -30);
+    ctx.quadraticCurveTo(-42, -36, -50, -26);
+    ctx.quadraticCurveTo(-42, -20, -32, -22);
+    ctx.quadraticCurveTo(-40, -14, -44, -6);
+    ctx.quadraticCurveTo(-32, -8, -24, -14);
+    ctx.quadraticCurveTo(-16, -4, 0, 0);
+    ctx.closePath(); ctx.fill();
+    // points
+    for (let k = 0; k < 4; k++){
+      const a = -2.35 + k * 0.42;
+      ctx.beginPath();
+      ctx.ellipse(-30 + k * 8, -30 - 3 * Math.cos(a), 6, 10, a, 0, 6.2832); ctx.fill();
+    }
+    ctx.restore();
+  };
+  drawAntler(78, -56, 1.05, '#c9b48f');
+  drawAntler(82, -58, 1.28, '#f0e2c0');
+
+  // harness + bell
+  ctx.strokeStyle = '#c8292f'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(52, -30); ctx.lineTo(44, -12); ctx.lineTo(46, 18); ctx.stroke();
+  ctx.fillStyle = '#ffd166';
+  ctx.beginPath(); ctx.arc(45, 2, 5.5, 0, 6.2832); ctx.fill();
+
+  // ---- santa sitting on moose ----
+  // sack behind
+  ctx.fillStyle = '#a72f2f';
+  ctx.beginPath(); ctx.ellipse(-48, -38, 24, 26, -0.2, 0, 6.2832); ctx.fill();
+  ctx.fillStyle = '#c54343';
+  ctx.beginPath(); ctx.ellipse(-52, -42, 12, 12, 0, 0, 6.2832); ctx.fill();
+  ctx.fillStyle = '#f3d48a';
+  ctx.fillRect(-51, -66, 4, 10);
+  // santa leg
+  ctx.fillStyle = '#c92a2a';
+  ctx.beginPath(); ctx.ellipse(2, -18, 15, 20, 0.5, 0, 6.2832); ctx.fill();
+  ctx.fillStyle = '#222';
+  ctx.beginPath(); ctx.ellipse(15, -3, 9, 6, 0.3, 0, 6.2832); ctx.fill();
+  // coat
+  const cg = ctx.createLinearGradient(0, -78, 0, -24);
+  cg.addColorStop(0, '#ff5252'); cg.addColorStop(1, '#c81e2b');
+  ctx.fillStyle = cg;
+  ctx.beginPath(); ctx.ellipse(-20, -49, 25, 26, 0.12, 0, 6.2832); ctx.fill();
+  // belt
+  ctx.fillStyle = '#2a1a12';
+  ctx.fillRect(-45, -40, 50, 7);
+  ctx.fillStyle = '#ffd166';
+  ctx.fillRect(-24, -41, 9, 9);
+  // fur trim at bottom
+  ctx.fillStyle = '#fbf6ee';
+  ctx.beginPath(); ctx.ellipse(-20, -26, 25, 7, 0.12, 0, 6.2832); ctx.fill();
+  // arm holding rein
+  ctx.strokeStyle = '#d3272e'; ctx.lineWidth = 12; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-6, -52); ctx.lineTo(20, -42); ctx.stroke();
+  ctx.fillStyle = '#fbf6ee';
+  ctx.beginPath(); ctx.arc(23, -41, 6, 0, 6.2832); ctx.fill();
+  // rein
+  ctx.strokeStyle = '#7a4a22'; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.moveTo(24, -40); ctx.quadraticCurveTo(56, -46, 74, -44); ctx.stroke();
+  // head
+  ctx.fillStyle = '#ffd9b8';
+  ctx.beginPath(); ctx.arc(-8, -84, 15, 0, 6.2832); ctx.fill();
+  // eye
+  ctx.fillStyle = '#2a1b12';
+  ctx.beginPath(); ctx.arc(-1, -86, 2, 0, 6.2832); ctx.fill();
+  // beard
+  ctx.fillStyle = '#fbf6ee';
+  ctx.beginPath();
+  ctx.moveTo(-22, -78); ctx.quadraticCurveTo(-26, -56, -6, -52);
+  ctx.quadraticCurveTo(8, -56, 6, -78);
+  ctx.quadraticCurveTo(-8, -72, -22, -78); ctx.closePath(); ctx.fill();
+  // hat
+  ctx.fillStyle = '#e03131';
+  ctx.beginPath();
+  ctx.moveTo(-25, -92);
+  ctx.quadraticCurveTo(-14, -118, 10, -112);
+  ctx.quadraticCurveTo(4, -102, 8, -91);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#fbf6ee';
+  ctx.beginPath(); ctx.ellipse(-8, -91, 19, 5, 0.05, 0, 6.2832); ctx.fill();
+  ctx.beginPath(); ctx.arc(12, -111, 5.5, 0, 6.2832); ctx.fill();
+  // rosy cheek
+  ctx.fillStyle = 'rgba(255,140,140,.55)';
+  ctx.beginPath(); ctx.arc(-16, -80, 4, 0, 6.2832); ctx.fill();
+
+  ctx.restore();
+}
+
 /* ---------- main loop ---------- */
 function frame(now){
   const dt = Math.min(0.05, (now - lastT) / 1000 || 0);
@@ -1316,6 +1486,7 @@ function frame(now){
   else drawFrostTree(dt, angle);
   ctx.restore();
 
+  drawSantaFlying(dt);
   bloomPass();
   drawOrbs(dt);
   drawMeteors(dt);
