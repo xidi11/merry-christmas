@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-CN">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#07140f"><title>拾光圣诞 · 3D 粒子圣诞树</title><link rel="stylesheet" href="./christmas.css?v=20261217"><script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.js","three/addons/":"./vendor/three/examples/jsm/"}}</script></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#07140f"><title>拾光圣诞 · 3D 粒子圣诞树</title><link rel="stylesheet" href="./christmas.css?v=20261218"><script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.js","three/addons/":"./vendor/three/examples/jsm/"}}</script></head>
 <body>
 <div id="scene" aria-label="可旋转的圣诞粒子场景"></div>
 <header class="topbar"><a class="brand" href="/">✦ <span>拾光圣诞<small>A LITTLE CHRISTMAS MAGIC</small></span></a><div class="top-actions"><span class="privacy">本地运行 · 照片与音乐不上传</span><button id="fullscreen" class="quiet" title="只看作品，按 Esc 退出全屏">全屏欣赏</button></div></header>
@@ -70,7 +70,7 @@
   <label class="music-vol" for="bgm-volume">音量 <input id="bgm-volume" type="range" min="0" max="100" value="70"></label>
   <span class="subtle">默认曲：願い〜あの頃のキミへ〜。也可以换成自己的 mp3 / m4a / wav / ogg（15MB 左右也没问题）；只在本机播放，不上传。</span>
  </div>
- <audio id="bgm-audio" loop preload="auto"></audio>
+ <audio id="bgm-audio" playsinline loop preload="auto"></audio>
 </div>
 <div id="photo-nav-buttons" aria-label="照片切换">
  <button id="photo-prev" type="button" title="上一张照片">◀ 上一张</button>
@@ -84,14 +84,14 @@
 (function(){
   var $ = function(id){ return document.getElementById(id); };
   var audio = $('bgm-audio'), box = $('bgm-box'), toggleBtn = $('bgm-toggle'), nameEl = $('bgm-name'), playBtn = $('bgm-play'), vol = $('bgm-volume'), input = $('bgm-file');
-  var hasTrack = false, firstPointerDone = false;
+  var hasTrack = false, userPaused = false;
 
   function prettyName(n){ n = String(n || '音乐'); return n.replace(/\.[^.]+$/, ''); }
   function syncBtn(on){
     playBtn.textContent = on ? '❚❚ 暂停' : '▶ 播放';
     toggleBtn.classList.toggle('playing', !!on);
   }
-  function play(){ if (!hasTrack) return; var pr = audio.play(); if (pr && pr.catch) pr.catch(function(){}); }
+  function play(){ if (!hasTrack) return; userPaused = false; try { var pr = audio.play(); if (pr && pr.catch) pr.catch(function(){}); } catch(_) {} }
   function pause(){ audio.pause(); }
   var DEFAULT_SRC = './music/wish.mp3', DEFAULT_NAME = '願い〜あの頃のキミへ〜';
   function showName(name){
@@ -117,8 +117,9 @@
   toggleBtn.addEventListener('click', function(){
     var open = box.hidden; box.hidden = !open;
     toggleBtn.setAttribute('aria-expanded', String(open));
+    if (audio.paused && !userPaused) play();
   });
-  playBtn.addEventListener('click', function(){ if (audio.paused) play(); else pause(); });
+  playBtn.addEventListener('click', function(){ if (audio.paused) play(); else { userPaused = true; pause(); } });
   $('bgm-pick').addEventListener('click', function(){ input.click(); });
   input.addEventListener('change', function(e){
     var f = e.target.files && e.target.files[0];
@@ -156,15 +157,16 @@
       });
     }).catch(function(){ return null; });
   }
-  loadSaved().then(function(v){ if (v && v.blob) setTrack(v.blob, v.name || '已保存的音乐', false); else setDefault(false); });
+  setDefault(false);
+  loadSaved().then(function(v){ if (v && v.blob) setTrack(v.blob, v.name || '已保存的音乐', true); });
   $('bgm-default').addEventListener('click', function(){
     openDB().then(function(db){ db.transaction(STORE, 'readwrite').objectStore(STORE).delete('current'); }).catch(function(){});
     setDefault(true);
   });
-  // 浏览器不允许自动出声：第一次点页面时自动开始播放已保存的音乐
-  document.addEventListener('pointerdown', function(){
-    if (firstPointerDone) return; firstPointerDone = true;
-    if (hasTrack && audio.paused) play();
+  // 浏览器不允许自动出声：在用户第一次触碰页面的手势里解锁播放，之后每次触碰若没在播都补一次
+  function unlockAudio(){ if (hasTrack && audio.paused && !userPaused) play(); }
+  ['pointerdown','touchstart','click','keydown'].forEach(function(ev){
+    document.addEventListener(ev, unlockAudio, { capture: true, passive: true });
   });
   // 如果用户点了播放/暂停按钮以外的环境：保持手动控制
   // 照片上一张 / 下一张
