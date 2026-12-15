@@ -57,6 +57,10 @@ body:not(.showui) #bar{pointer-events:none}
 body[data-style="4"] #pinkLayer{display:block}
 body[data-style="4"].showtitle #pinkLayer{opacity:1}
 body[data-style="4"] #banner,body[data-style="4"] #hint{display:none}
+body[data-style="6"] #banner{top:10px}
+body[data-style="6"] #banner h1{font-size:clamp(24px,5vw,38px)}
+body[data-style="6"] #banner .sub{font-size:clamp(11px,2.6vw,14px);margin-top:4px}
+@media (max-width:760px){body[data-style="6"] #banner{top:26px}}
 #pinkLayer .pt{font-family:"Snell Roundhand","Brush Script MT","Segoe Script","Lucida Handwriting",cursive;font-size:clamp(30px,3.8vw,58px);line-height:1.05;color:#ffe9f3;text-shadow:0 0 18px rgba(255,150,210,.55);transform:rotate(-3deg);transform-origin:left bottom;margin-bottom:26px}
 #pinkLayer .pto{font-family:"STKaiti","KaiTi","楷体",serif;font-size:clamp(16px,1.6vw,22px);color:#f2dfe8;letter-spacing:.06em;margin-bottom:22px}
 #pinkLayer .pp{font-family:"STKaiti","KaiTi","楷体",serif;white-space:pre-line;font-size:clamp(14px,1.5vw,21px);line-height:2;color:#f4e6ee;letter-spacing:.04em;text-shadow:0 0 12px rgba(255,120,190,.25)}
@@ -1732,8 +1736,11 @@ function drawMagicTree(dt, a){
   }
   ctx.restore();
 
-  const unit = Math.min(W * 0.95, H * 0.6) / 2.05;
-  const cx = W / 2, cy = H * 0.60, F = 3.4;
+  const compact = W <= 760;
+  const topLimit = 80;
+  const bottomLimit = H - (compact ? 96 : 70);
+  const unit = Math.min((bottomLimit - topLimit) / 2.13, W * (compact ? 0.70 : 0.56));
+  const cx = W / 2, cy = (topLimit + bottomLimit) / 2 + 0.145 * unit, F = 3.4;
   const topY = cy - unit * 1.04, baseY = cy + unit * 0.92, th = baseY - topY, bw = unit * 0.82;
   const gp = introOn ? ease(seg(introT, TREE_A, TREE_B)) : 1;
 
