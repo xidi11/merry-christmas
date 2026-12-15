@@ -9,14 +9,18 @@
     }catch(_){}
     return u;
   }
+  self.addEventListener('unhandledrejection', function(e){ try{ console.log('UREJ', String(e.reason && (e.reason.stack || e.reason.message) || e.reason)); }catch(_){} });
+  self.addEventListener('error', function(e){ try{ console.log('WERR', String(e.message), e.filename, e.lineno); }catch(_){} });
   var F = self.fetch;
   if (F) self.fetch = function(u, o){
     var x = fx(u);
+    try{ console.log('WFETCH', String(x && x.url ? x.url : x)); }catch(_){}
     if (x !== u){ try{ return F.call(self, x, o); }catch(_){} }
     return F.call(self, u, o);
   };
   var IS = self.importScripts;
   if (IS) self.importScripts = function(){
+    try{ console.log('WIMP', Array.prototype.join.call(arguments, ',')); }catch(_){}
     var a = [];
     for (var i = 0; i < arguments.length; i++){
       var s = String(arguments[i]);
