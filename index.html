@@ -894,32 +894,80 @@ function gl0Init(){
   const wts = [0.05, 0.17, 0.09, 0.06, 0.07, 0.34, 0.04, 0.11, 0.07];
   const cum = []; let wsum = 0;
   for (let i = 0; i < wts.length; i++){ wsum += wts[i]; cum.push(wsum); }
-  const R = 0.62;
+  const R = 0.62, TIERS = 9;
+  const GREENS = [[0,88,36],[0,128,50],[4,168,70],[24,206,96],[64,238,124],[150,255,190]];
+  const GW = [0.24, 0.32, 0.26, 0.12, 0.05, 0.01];
+  const LIGHTS = [[255,206,110],[255,232,180],[255,110,110],[255,140,190],[130,210,255],[255,200,80],[255,236,200]];
+  const ORN = [[255,64,84],[255,206,100],[86,140,255],[255,110,180],[255,255,255],[255,150,60]];
+  const rlim = (t) => {
+    const tt = Math.min(0.9999, Math.max(0, t));
+    const k = Math.min(TIERS - 1, Math.floor(tt * TIERS));
+    const u = tt * TIERS - k;
+    const base = R * (1 - (k / TIERS) * 0.93);
+    return base * (1 - 0.68 * u) * 0.94;
+  };
+  const ornsC = [];
+  for (let k = 0; k < 90; k++){
+    const t = 0.06 + Math.random() * 0.86;
+    const ang = Math.random() * 6.2832;
+    const rr = rlim(t) * (0.9 + Math.random() * 0.1);
+    ornsC.push({ x: Math.cos(ang) * rr, y: -1 + 2 * t, z: Math.sin(ang) * rr, c: ORN[(Math.random() * ORN.length) | 0] });
+  }
   let o = 0;
+  const put = (x, y, z, size, c, w) => {
+    data[o++] = x; data[o++] = y; data[o++] = z; data[o++] = size;
+    data[o++] = Math.random(); data[o++] = Math.random(); data[o++] = Math.random(); data[o++] = w;
+    data[o++] = c[0] / 255; data[o++] = c[1] / 255; data[o++] = c[2] / 255;
+  };
   for (let i = 0; i < P0_N; i++){
-    let x, y, z;
-    if (i % 9 === 0){
-      const arm = i % 5;
-      const t = Math.random();
-      const ang = t * Math.PI * 2 * 2.1 + arm * Math.PI * 2 / 5 + (Math.random() - 0.5) * 0.3;
-      const rr = R * (1 - t) * 1.02 * (0.9 + Math.random() * 0.2);
-      x = Math.cos(ang) * rr; z = Math.sin(ang) * rr; y = -1 + 2 * t;
-    } else {
-      const t = Math.pow(Math.random(), 1.15);
-      const rr = Math.sqrt(Math.random()) * R * (1 - t) * 0.95;
+    const pick = Math.random();
+    if (pick < 0.86){
+      // needles on tiered fir silhouette
+      const t = 1 - Math.pow(Math.random(), 0.62);
+      const rl = rlim(t);
+      const rr = rl * (0.55 + 0.45 * Math.pow(Math.random(), 0.35));
       const ang = Math.random() * 6.2832;
-      x = Math.cos(ang) * rr; z = Math.sin(ang) * rr; y = -1 + 2 * t;
+      let rc = Math.random(), ci = 0;
+      while (ci < GW.length - 1 && rc > GW[ci]){ rc -= GW[ci]; ci++; }
+      const sg = 0.75 + Math.random() * 0.45;
+      const col = GREENS[ci];
+      put(Math.cos(ang) * rr, -1 + 2 * t, Math.sin(ang) * rr, 0.0022 + Math.random() * 0.0026,
+          [Math.min(255, col[0] * sg), Math.min(255, col[1] * sg), Math.min(255, col[2] * sg)], 0.52 + Math.random() * 0.42);
+    } else if (pick < 0.905){
+      // warm / color fairy lights on the surface
+      const t = 1 - Math.pow(Math.random(), 0.62);
+      const rr = rlim(t) * (0.82 + Math.random() * 0.2);
+      const ang = Math.random() * 6.2832;
+      put(Math.cos(ang) * rr, -1 + 2 * t, Math.sin(ang) * rr, 0.0038 + Math.random() * 0.0048,
+          LIGHTS[(Math.random() * LIGHTS.length) | 0], 0.46 + Math.random() * 0.2);
+    } else if (pick < 0.93){
+      // golden garland spirals
+      const s = (Math.random() * 3) | 0;
+      const u = Math.random();
+      const t = 0.02 + u * 0.94;
+      const ang = u * 6.2832 * 5.6 + s * 2.0944;
+      const rr = rlim(t) * 1.02;
+      const gold = Math.random() < 0.7 ? [255, 214, 120] : [255, 246, 210];
+      put(Math.cos(ang) * rr, -1 + 2 * t, Math.sin(ang) * rr, 0.0032 + Math.random() * 0.0026, gold, 0.5 + Math.random() * 0.18);
+    } else if (pick < 0.945){
+      // ornament balls (clustered particles)
+      const oc = ornsC[(Math.random() * ornsC.length) | 0];
+      const th = Math.random() * 6.2832, ph = Math.acos(2 * Math.random() - 1), rr = 0.042 * Math.cbrt(Math.random());
+      put(oc.x + Math.sin(ph) * Math.cos(th) * rr, oc.y + Math.cos(ph) * rr, oc.z + Math.sin(ph) * Math.sin(th) * rr,
+          0.007 + Math.random() * 0.006, oc.c, 0.56 + Math.random() * 0.22);
+    } else if (pick < 0.975){
+      // trunk
+      const ang = Math.random() * 6.2832, rr = 0.062 * Math.sqrt(Math.random());
+      const t = Math.random();
+      put(Math.cos(ang) * rr, -1.11 + t * 0.15, Math.sin(ang) * rr, 0.0038 + Math.random() * 0.004,
+          [86 + t * 30, 54 + t * 20, 30 + t * 10], 0.28 + Math.random() * 0.22);
+    } else {
+      // snow dust on outer needles
+      const t = 1 - Math.pow(Math.random(), 0.6);
+      const rr = rlim(t) * (0.93 + Math.random() * 0.08);
+      const ang = Math.random() * 6.2832;
+      put(Math.cos(ang) * rr, -1 + 2 * t, Math.sin(ang) * rr, 0.0020 + Math.random() * 0.0024, [190, 224, 244], 0.34 + Math.random() * 0.2);
     }
-    const rc = Math.random() * wsum;
-    let ci = 0; while (ci < cum.length - 1 && rc > cum[ci]) ci++;
-    const col = cols[ci];
-    data[o++] = x; data[o++] = y; data[o++] = z;
-    data[o++] = 0.0035 + Math.random() * 0.0075;
-    data[o++] = Math.random();
-    data[o++] = Math.random();
-    data[o++] = Math.random();
-    data[o++] = Math.random();
-    data[o++] = col[0] / 255; data[o++] = col[1] / 255; data[o++] = col[2] / 255;
   }
   gl.bindBuffer(gl.ARRAY_BUFFER, buf);
   gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
@@ -965,7 +1013,7 @@ function gl0Draw(angle, t){
   gl.uniform1f(U.uF, 3.4);
   gl.uniform1f(U.uIntro, introT);
   gl.uniform1f(U.uIntroOn, introOn ? 1 : 0);
-  gl.uniform1f(U.uAlpha, 0.24);
+  gl.uniform1f(U.uAlpha, 0.40);
   gl.drawArrays(gl.POINTS, 0, P0_N);
 }
 
