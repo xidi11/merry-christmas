@@ -191,11 +191,8 @@ html:fullscreen #photo-dialog :is(.photo-caption,.photo-nav,#close-photo){displa
 .footer-tagline{display:none!important}
 #creator-credit{display:none!important}
 
-/* ===== button-only ui + music panel ===== */
-#start,#stop,#guide-toggle,#gesture-guide,#connection,.camera-controls,#camera-row,#camera-inset,.diagnostics,.checks,.threshold-label,#threshold,#threshold-value,#ratio,#meter,#hint{display:none!important}
-.control-panel{width:auto;min-width:0;padding:12px;top:20%}
-.panel-actions{justify-content:flex-start}
-#music-panel{position:absolute;right:40px;top:250px;z-index:6;display:flex;flex-direction:column;gap:10px;align-items:flex-end}
+/* ===== gesture ui restored + music panel ===== */
+#music-panel{position:absolute;left:40px;bottom:70px;z-index:6;display:flex;flex-direction:column;gap:10px;align-items:flex-start}
 #bgm-toggle{background:#dfc18b;color:#18261c;border:none;border-radius:20px;padding:11px 20px;font-size:13px;letter-spacing:.5px;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #bgm-toggle.playing{box-shadow:0 0 0 2px #dfc18b55,0 0 18px #dfc18b44}
 #bgm-box{width:290px;padding:16px;display:flex;flex-direction:column;gap:10px;background:linear-gradient(135deg,#14271df2,#0a1b14f2);border:1px solid #7c805540;border-radius:12px;backdrop-filter:blur(15px)}
