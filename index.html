@@ -167,7 +167,7 @@ body[data-style="7"] .code{display:block;top:92px;font-size:10px;line-height:1.6
     <textarea id="inPara" class="inp" rows="4" maxlength="120" placeholder="可留空"></textarea>
     <label class="fl">计时起点（选填，留空不显示）</label>
     <input type="date" id="inCd" class="inp">
-    <label class="fl">照片（最多 4 张）</label>
+    <label class="fl">照片（最多 10 张）</label>
     <div class="phrow" id="phrow"></div>
     <label class="fl">音乐</label>
     <div class="styles" id="musics">
@@ -2144,7 +2144,7 @@ function readHash(){
     state.to = String(d.rc || '').slice(0, 20);
     state.tone = TONES[d.tm] ? d.tm : 'auto';
     state.cd = (typeof d.c === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d.c)) ? d.c : '';
-    state.photos = Array.isArray(d.p) ? d.p.filter(x => typeof x === 'string' && x.startsWith('data:image')).slice(0, 4) : [];
+    state.photos = Array.isArray(d.p) ? d.p.filter(x => typeof x === 'string' && x.startsWith('data:image')).slice(0, 10) : [];
     state.audio = (typeof d.a === 'string' && d.a.startsWith('data:audio')) ? d.a : '';
     state.aname = String(d.an || '').slice(0, 40);
     state.music = ['wish', 'jingle', 'custom'].includes(d.m) ? d.m : 'wish';
@@ -2185,14 +2185,14 @@ function renderThumbs(){
     b.onclick = () => { state.photos.splice(i, 1); renderThumbs(); };
     d.appendChild(im); d.appendChild(b); row.appendChild(d);
   });
-  if (state.photos.length < 4){
+  if (state.photos.length < 10){
     const a = document.createElement('div'); a.className = 'addph'; a.textContent = '+';
     a.onclick = () => $('#inPhotos').click();
     row.appendChild(a);
   }
 }
 $('#inPhotos').addEventListener('change', async e => {
-  const files = [...e.target.files].slice(0, 4 - state.photos.length);
+  const files = [...e.target.files].slice(0, 10 - state.photos.length);
   e.target.value = '';
   for (const f of files){
     try { state.photos.push(await compressPhoto(f)); } catch (err) {}
@@ -2205,12 +2205,12 @@ function compressPhoto(file){
     fr.onload = () => {
       const img = new Image();
       img.onload = () => {
-        const max = 336;
+        const max = 320;
         const k = Math.min(1, max / Math.max(img.width, img.height));
         const w = Math.max(1, Math.round(img.width * k)), h = Math.max(1, Math.round(img.height * k));
         const c = document.createElement('canvas'); c.width = w; c.height = h;
         c.getContext('2d').drawImage(img, 0, 0, w, h);
-        res(c.toDataURL('image/jpeg', 0.72));
+        res(c.toDataURL('image/jpeg', 0.7));
       };
       img.onerror = rej; img.src = fr.result;
     };
